@@ -4,6 +4,9 @@ Open, live football data for the **Premier League** and the **UEFA Champions Lea
 [OpenF1](https://openf1.org): every endpoint is a table, every column is a filter, history and live
 data come through the same API, and a push stream carries events as they happen.
 
+**Try it:** https://openpitch.eastus.cloudapp.azure.com (no key needed, 60 requests a minute per
+client; API docs at [/docs](https://openpitch.eastus.cloudapp.azure.com/docs)). For heavy use, run your own copy.
+
 ```
 python -m openpitch serve        # API + live ingestion → http://127.0.0.1:8787
 python -m openpitch backfill     # every finished match of the current season

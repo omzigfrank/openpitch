@@ -65,7 +65,12 @@ if ($DbSnapshot) {
 
 $remote = @"
 set -e
-cd /opt/openpitch && tar -xzf src.tgz && cd deploy
+cd /opt/openpitch
+# Windows (OneDrive) folders arrive read-only in the archive: unpack with writable folders, then fix modes
+chmod -R u+rwX openpitch deploy 2>/dev/null || true
+tar --no-same-permissions --delay-directory-restore --warning=no-unknown-keyword -xzf src.tgz
+chmod -R u+rwX,go+rX openpitch deploy
+cd deploy
 export OPENPITCH_DOMAIN=$fqdn OPENPITCH_AUTH=$Auth
 printf 'OPENPITCH_DOMAIN=%s\nOPENPITCH_AUTH=%s\n' "`$OPENPITCH_DOMAIN" "`$OPENPITCH_AUTH" > .env
 $seed
