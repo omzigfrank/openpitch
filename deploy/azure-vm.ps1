@@ -14,6 +14,8 @@
 .EXAMPLE
   ./deploy/azure-vm.ps1 -DnsLabel my-openpitch
   ./deploy/azure-vm.ps1 -DnsLabel my-openpitch -Auth open      # no key needed, per-IP limits
+  ./deploy/azure-vm.ps1 -DnsLabel my-openpitch -DbSnapshot C:\tmp\openpitch.db.gz
+      # start from a gzipped copy of an existing database instead of downloading the history again
 #>
 param(
     [Parameter(Mandatory)][string]$DnsLabel,
@@ -22,7 +24,8 @@ param(
     [string]$VmSize = "Standard_B1ms",          # 1 vCPU, 2 GB: the server peaks at ~0.9 GB
     [int]$DiskGb = 32,
     [ValidateSet("keys", "open")][string]$Auth = "keys",
-    [string]$VmName = "openpitch-vm"
+    [string]$VmName = "openpitch-vm",
+    [string]$DbSnapshot = ""
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
@@ -50,15 +53,25 @@ az vm run-command invoke -g $ResourceGroup -n $VmName --command-id RunShellScrip
 $tar = Join-Path $env:TEMP "openpitch-src.tgz"
 tar -czf $tar -C $root --exclude=__pycache__ --exclude=*.egg-info --exclude=.pytest_cache openpitch deploy pyproject.toml README.md Dockerfile
 scp -o StrictHostKeyChecking=accept-new $tar "openpitch@${fqdn}:/opt/openpitch/src.tgz"
+if ($DbSnapshot) {
+    Write-Host "Uploading the database snapshot..."
+    scp $DbSnapshot "openpitch@${fqdn}:/opt/openpitch/openpitch.db.gz"
+    $seed = "docker volume create deploy_openpitch_data >/dev/null && docker run --rm -v deploy_openpitch_data:/data -v /opt/openpitch:/in python:3.13-slim sh -c 'gunzip -c /in/openpitch.db.gz > /data/openpitch.db' && rm /opt/openpitch/openpitch.db.gz"
+    $backfill = "true"      # the snapshot already has the history; the server keeps it current
+} else {
+    $seed = "true"
+    $backfill = "nohup docker compose exec -T openpitch openpitch backfill > /opt/openpitch/backfill.log 2>&1 &"
+}
 
 $remote = @"
 set -e
 cd /opt/openpitch && tar -xzf src.tgz && cd deploy
 export OPENPITCH_DOMAIN=$fqdn OPENPITCH_AUTH=$Auth
 printf 'OPENPITCH_DOMAIN=%s\nOPENPITCH_AUTH=%s\n' "`$OPENPITCH_DOMAIN" "`$OPENPITCH_AUTH" > .env
+$seed
 docker compose up -d --build
 sleep 10
-nohup docker compose exec -T openpitch openpitch backfill > /opt/openpitch/backfill.log 2>&1 &
+$backfill
 "@
 ssh openpitch@$fqdn $remote
 

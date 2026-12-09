@@ -224,6 +224,8 @@ async def stream(request: Request, topic: str | None = None, match_key: str | No
 
 
 SIM_MAX = 200_000
+# simulations are CPU-bound: on a small shared server run at most this many at once
+_SIM_SLOTS = asyncio.Semaphore(int(os.environ.get("OPENPITCH_SIM_CONCURRENCY", "2")))
 
 
 @app.get("/v1/simulate")
@@ -247,7 +249,8 @@ async def simulate(request: Request, match_key: int | None = None, home: str | N
             slug = predict.match_context(match_key).get("league") or m.get("espn_league")
             if market and slug and m.get("status_state") != "post":
                 mkt = await predict.match_market(m, slug)
-            res = await asyncio.to_thread(predict.forecast_match, m, mkt, n, f)
+            async with _SIM_SLOTS:
+                res = await asyncio.to_thread(predict.forecast_match, m, mkt, n, f)
             if res is None:
                 raise HTTPException(422, "one of the teams has no rating yet")
         else:
@@ -257,7 +260,8 @@ async def simulate(request: Request, match_key: int | None = None, home: str | N
             if not (f.has(h) and f.has(a)):
                 raise HTTPException(422, "one of the teams has no rating yet")
             grp = league or (f.tleague[f.tix[h]] if f.tleague[f.tix[h]] == f.tleague[f.tix[a]] else "uefa.champions")
-            res = await asyncio.to_thread(predict.simulate, f, h, a, n, neutral, grp, knockout)
+            async with _SIM_SLOTS:
+                res = await asyncio.to_thread(predict.simulate, f, h, a, n, neutral, grp, knockout)
     except ValueError as e:
         raise HTTPException(422, str(e))
     except KeyError as e:
@@ -273,7 +277,8 @@ async def simulate_table(request: Request, competition: str = "epl", season: int
     n = max(100, min(int(n), 100_000))
     try:
         f = await asyncio.to_thread(predict.current_fit)
-        res = await asyncio.to_thread(predict.simulate_table, f, league, season, n)
+        async with _SIM_SLOTS:
+            res = await asyncio.to_thread(predict.simulate_table, f, league, season, n)
     except ValueError as e:
         raise HTTPException(422, str(e))
     return jresp(res, request=request)

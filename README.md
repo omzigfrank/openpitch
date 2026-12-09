@@ -428,7 +428,7 @@ key, per day, per endpoint in the `api_usage` table. Neither table is reachable 
 
 **Hosting**: `deploy/docker-compose.yml` runs OpenPitch behind Caddy with automatic HTTPS.
 `deploy/azure-vm.ps1 -DnsLabel <name>` provisions one Ubuntu VM (Standard_B1ms with 2 GB and a 32 GB disk, about $21/month
-retail in eastus including disk and IP) and starts the stack plus a season backfill. You get
+retail in eastus including disk and IP) and starts the stack plus a season backfill, or, with `-DbSnapshot <file.db.gz>`, starts from a copy of an existing database instead of downloading the history again. You get
 `https://<name>.eastus.cloudapp.azure.com`, with SSH open only to the deploying machine's IP. A
 VM (not Container Apps / App Service) because SQLite needs a local disk: the network shares
 those services mount break SQLite locking. Run one instance. Ingestion and the live stream
