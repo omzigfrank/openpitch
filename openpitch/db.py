@@ -44,7 +44,7 @@ TABLES: dict[str, tuple[list[str], list[list[str]], str]] = {
     "player_stats_history": (["match_key", "source", "source_player_id", "stat", "captured_at"], [["match_key", "stat"], ["player_id"]],
                              "Live time series for physical / key player stats (distance, top speed, sprints, passes, xG...)."),
     "standings": (["competition", "season", "group_name", "team_id"], [["competition", "season"]], "League tables."),
-    "odds": (["match_key", "provider", "captured_at"], [["match_key"]], "Betting lines, a row each time a line moves."),
+    "odds": (["match_key", "provider", "captured_at"], [["match_key"]], "Betting lines, a row each time a line moves (used to anchor the forecasts; served only with OPENPITCH_PRICES=on)."),
     "weather": (["match_key", "captured_at"], [["match_key"]], "Venue weather sampled before and during the match (Open-Meteo)."),
     "venues": (["venue_id"], [], "Stadiums with geocoded coordinates."),
     "fpl_players": (["element_id"], [["player_id"], ["team_id"]],
@@ -74,14 +74,11 @@ TABLES: dict[str, tuple[list[str], list[list[str]], str]] = {
                      "Every betting market for each upcoming or live match, settled on the same 20,000 simulated matches: "
                      "spread, totals, game result, winner, double chance, draw no bet, 2 up, correct score, half time / full "
                      "time, team totals, BTTS, first team to score, corners, goalscorers, assists. p = win, push = stake back."),
-    "book_prices": (["match_key", "book", "market", "selection"], [["market"]],
-                    "Latest pre-match bookmaker prices (decimal odds) for upcoming matches, mapped to market_probs markets."),
-    "book_prices_history": (["match_key", "book", "market", "selection", "captured_at"], [["match_key"]],
-                            "Every bookmaker price snapshot taken, kept to test the best-bet signals once results are in."),
-    "best_bets": (["match_key", "market", "selection"], [["date_start"]],
-                  "Per upcoming match: rank 1 = the most profitable priced bet by our probabilities (always present, even "
-                  "when its expected return is negative), then any other bet at +3% or more (value=1), with the best price found. basis = consensus (anchored to the de-vigged market) or model (not yet backtested). "
-                  "The last pre-kickoff picks stay; profit (per unit staked) is filled in once the match ends."),
+    "top_picks": (["match_key"], [["date_start"]],
+                  "Each upcoming match's best bet, from our probabilities alone (no bookmaker prices): among outcomes "
+                  "more likely than not, the one whose probability (p) stands furthest above how often it happens in an "
+                  "average game of the league over the last four seasons (base_rate; lift = p - base_rate). Settled "
+                  "after full time: hit = 1 if it won."),
     "backtest": (["run_id", "scope"], [["run_id"]],
                  "Walk-forward out-of-sample scores (RPS, log loss, Brier) for the model, the betting market and the blend."),
     "model_params": (["name"], [], "Fitted / tuned model hyperparameters."),
@@ -143,12 +140,10 @@ REQUIRED: dict[str, dict[str, str]] = {
                      "team_id": "INTEGER", "p": "REAL", "push": "REAL", "half_win": "REAL", "half_loss": "REAL",
                      "phase": "TEXT", "issued_at": "TEXT", "competition": "TEXT", "date_start": "TEXT",
                      "home_team": "TEXT", "away_team": "TEXT", "n_sims": "INTEGER", "minute": "REAL", "score": "TEXT", "ord": "INTEGER"},
-    "book_prices": {"line": "REAL", "odds": "REAL", "captured_at": "TEXT"},
-    "book_prices_history": {"line": "REAL", "odds": "REAL"},
-    "best_bets": {"line": "REAL", "p": "REAL", "push": "REAL", "half_win": "REAL", "half_loss": "REAL", "book": "TEXT",
-                  "odds": "REAL", "expected_return": "REAL", "basis": "TEXT", "date_start": "TEXT", "home_team": "TEXT",
-                  "away_team": "TEXT", "competition": "TEXT", "issued_at": "TEXT", "rank": "INTEGER",
-                  "profit": "REAL", "settled_at": "TEXT", "value": "INTEGER"},
+    "top_picks": {"market": "TEXT", "selection": "TEXT", "line": "REAL", "p": "REAL", "base_rate": "REAL",
+                  "lift": "REAL", "base_games": "INTEGER", "league": "TEXT", "date_start": "TEXT", "competition": "TEXT",
+                  "home_team": "TEXT", "away_team": "TEXT", "issued_at": "TEXT", "hit": "INTEGER",
+                  "final_score": "TEXT", "settled_at": "TEXT"},
 }
 PK_TYPES = {"match_key": "INTEGER", "team_id": "INTEGER", "player_id": "INTEGER", "play_id": "INTEGER", "event_id": "INTEGER",
             "sequence": "INTEGER", "season": "INTEGER", "venue_id": "INTEGER", "element_id": "INTEGER", "event": "INTEGER"}

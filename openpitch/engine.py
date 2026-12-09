@@ -8,7 +8,7 @@ import shutil
 import time
 from datetime import datetime, timedelta, timezone
 
-from . import books, bus, db, footballdata, history, linker, predict
+from . import bus, db, footballdata, history, linker, picks, predict
 from .config import COMPETITIONS, HOT_AFTER_FULLTIME, HOT_BEFORE_KICKOFF, POLL
 from .sources import espn, fpl, pl, uefa, weather
 
@@ -293,29 +293,19 @@ class Engine:
             db.upsert("market_probs", rows, merge=False)
             bus.publish("market_probs", rows)
 
-    async def _store_best_bets(self, m: dict, res: dict, slug: str):
-        """Pre-match bookmaker prices for the match, and the selections our probabilities price above them."""
-        try:
-            prices = await books.fetch(m, slug)
-        except Exception as exc:                      # a missing price feed never stops the forecasts
-            log.info("Book prices unavailable for %s: %s", m["match_key"], exc)
+    def _store_pick(self, m: dict, res: dict, slug: str):
+        """The game's best bet, chosen from our probabilities alone (picks.py). The last pre-kickoff pick stays."""
+        pick = picks.best_pick(res.get("markets") or [], slug)
+        if not pick:
             return
-        if not prices:
-            return
-        books.store(m["match_key"], prices)
-        picks = books.best_bets(res, prices)
-        ctx = {"match_key": m["match_key"], "date_start": m.get("date_start"), "competition": m.get("competition"),
-               "home_team": res["home"]["name"], "away_team": res["away"]["name"], "issued_at": db.now_iso()}
-        with db.writer() as conn:
-            conn.execute("DELETE FROM best_bets WHERE match_key=?", (m["match_key"],))
-        if picks:
-            rows = [{**ctx, **b, "rank": i + 1} for i, b in enumerate(picks)]
-            db.upsert("best_bets", rows, merge=False)
-            bus.publish("best_bets", rows)
+        row = {"match_key": m["match_key"], "date_start": m.get("date_start"), "competition": m.get("competition"),
+               "home_team": res["home"]["name"], "away_team": res["away"]["name"], "issued_at": db.now_iso(), **pick}
+        db.upsert("top_picks", [row], merge=False)
+        bus.publish("top_picks", [row])
 
     async def model_tick(self):
         """Refit when new results land; 20,000-run forecasts for every match in the next 8 days."""
-        await asyncio.to_thread(books.settle)
+        await asyncio.to_thread(picks.settle)
         f = await asyncio.to_thread(predict.current_fit)
         if f is not self._fit_seen:
             await asyncio.to_thread(predict.store_ratings, f)
@@ -334,7 +324,7 @@ class Engine:
                 continue
             if res:
                 self._store_prediction(m, res)
-                await self._store_best_bets(m, res, slug)
+                self._store_pick(m, res, slug)
 
     async def inplay_tick(self):
         """In-play win probabilities from the live score, minute and red cards, every 15 s."""

@@ -27,34 +27,6 @@ def test_rows_carry_probabilities_not_odds():
     assert "fair_odds" not in r and (r["p"], r["push"]) == (0.5, 0.25)
 
 
-def test_expected_return():
-    from openpitch import books
-    assert abs(books.expected_return(markets.row("x", "y", 0.25), 4.0)) < 1e-12           # fair price, zero edge
-    dnb = markets.row("x", "y", 0.5, push=0.25)                                            # 0.5 win, 0.25 back, 0.25 lose
-    assert abs(books.expected_return(dnb, 2.0) - 0.25) < 1e-12
-    q = markets.row("x", "y", 0.4, half_win=0.2)                                           # -0.25 line, 0.4 lose
-    assert abs(books.expected_return(q, 2.0) - (0.4 + 0.1 - 0.4)) < 1e-12
-
-
-def test_price_parsing():
-    from openpitch import books
-    assert books._frac("11/4") == 3.75 and books._frac("EVS") == 2.0 and books._frac("1/2") == 1.5
-    assert books._frac(None) is None and books._frac("x") is None
-    from datetime import datetime, timezone
-    now = datetime(2026, 12, 8, 12, tzinfo=timezone.utc)
-    fresh, stale = "2026-12-08T09:00Z", "2026-12-03T07:50Z"
-    items = [{"type": {"name": "Total Corners"}, "lastUpdated": fresh, "current": {"over": {"decimal": 2.9}, "target": {"value": 8.5}}},
-             {"type": {"name": "Team Total Goals"}, "team": {"$ref": ".../teams/10?x"}, "current": {"over": {"decimal": 2.1}, "target": {"value": 1.5}}},
-             {"type": {"name": "First Goal (Team)"}, "lastUpdated": fresh, "current": {"over": {"decimal": 12.0}}},
-             {"type": {"name": "First Goal (Team)"}, "team": {"$ref": ".../teams/10"}, "lastUpdated": fresh, "current": {"over": {"decimal": 1.8}}},
-             {"type": {"name": "Double Chance"}, "team": {"$ref": ".../teams/20"}, "lastUpdated": stale, "current": {"over": {"decimal": 1.4}}},
-             {"type": {"name": "Double Chance"}, "lastUpdated": fresh, "current": {"over": {"decimal": 1.3}}}]
-    got = {(r["market"], r["selection"]): r["odds"] for r in books.parse_props(1, items, "DK", 10, 20, now=now)}
-    # unlabelled over/under props (corners, team totals) and stale prices are left out
-    assert got == {("first_team_to_score", "no_goal"): 12.0, ("first_team_to_score", "home"): 1.8,
-                   ("double_chance", "home_or_away"): 1.3}
-
-
 def test_goal_times_follow_the_in_play_curve():
     rng = np.random.default_rng(3)
     t = markets.goal_times(rng, np.zeros(200_000))
@@ -169,33 +141,31 @@ def test_in_play_keeps_goals_already_scored(stub, monkeypatch):
     assert by(rows, "btts")["yes"]["p"] == pytest.approx((ag > 0).mean(), abs=1e-9)
 
 
-def test_settle_flagged_bets():
-    from openpitch import books
-    b = lambda m, s, o=2.0: {"market": m, "selection": s, "odds": o}
-    assert books.settle_one(b("game_result", "home", 3.0), 2, 1) == 2.0
-    assert books.settle_one(b("game_result", "draw"), 2, 1) == -1.0
-    assert books.settle_one(b("double_chance", "draw_or_away"), 1, 1) == 1.0
-    assert books.settle_one(b("winner_push_if_tied", "home"), 0, 0) == 0.0
-    assert books.settle_one(b("total", "under 2.5"), 1, 1) == 1.0
-    assert books.settle_one(b("total", "over 2.25"), 1, 1) == -0.5          # 2 goals: half lost, half pushed
-    assert books.settle_one(b("total", "over 2.75"), 2, 1) == 0.5           # 3 goals: half won, half pushed
-    assert books.settle_one(b("spread", "away +0.5"), 1, 1) == 1.0
-    assert books.settle_one(b("spread", "home -1"), 2, 1) == 0.0            # wins by one: push
-    assert books.settle_one(b("home_total_goals", "over 1.5"), 2, 0) == 1.0
-    assert books.settle_one(b("anytime_scorer", "Someone"), 1, 0) is None
+def test_picks_settle_on_the_90_minute_score():
+    from openpitch import picks
+    assert picks.won("game_result", "home", 2, 1) is True and picks.won("game_result", "draw", 2, 1) is False
+    assert picks.won("double_chance", "draw_or_away", 1, 1) is True
+    assert picks.won("btts", "no", 2, 0) is True and picks.won("btts", "yes", 2, 0) is False
+    assert picks.won("total", "under 2.5", 1, 1) is True and picks.won("total", "over 2.5", 2, 1) is True
+    assert picks.won("spread", "away +0.5", 1, 1) is True and picks.won("spread", "home -1.5", 2, 1) is False
+    assert picks.won("home_total_goals", "over 1.5", 2, 0) is True
+    assert not picks.eligible("spread", "home -1", -1.0) and not picks.eligible("winner_push_if_tied", "home", None)
+    assert not picks.eligible("anytime_scorer", "Someone", None) and picks.eligible("total", "over 2.5", 2.5)
 
 
-def test_every_game_gets_its_most_profitable_bet():
-    from openpitch import books
-    res = {"markets": [markets.row("game_result", "home", 0.5), markets.row("game_result", "draw", 0.25),
-                       markets.row("total", "over 2.5", 0.55, side="over", line=2.5)]}
-    prices = [{"book": "A", "market": "game_result", "selection": "home", "odds": 1.9},     # -5%
-              {"book": "B", "market": "game_result", "selection": "draw", "odds": 3.9},     # -2.5%
-              {"book": "A", "market": "total", "selection": "over 2.5", "odds": 1.8}]       # -1%
-    got = books.best_bets(res, prices)
-    assert len(got) == 1 and got[0]["selection"] == "over 2.5" and got[0]["value"] == 0      # least bad, not value
-    prices.append({"book": "B", "market": "game_result", "selection": "home", "odds": 2.2})  # +10%
-    prices.append({"book": "B", "market": "total", "selection": "over 2.5", "odds": 1.9})    # +4.5%
-    got = books.best_bets(res, prices)
-    assert [(b["selection"], b["value"]) for b in got] == [("home", 1), ("over 2.5", 1)]
-    assert got[0]["book"] == "B" and abs(got[0]["expected_return"] - 0.1) < 1e-9
+def test_best_pick_is_the_call_that_stands_out_not_the_likeliest():
+    from openpitch import db, picks
+    db.init()
+    games = [(2, 1)] * 45 + [(1, 1)] * 27 + [(0, 1)] * 28          # home 45%, draw 27%, away 28%
+    db.upsert("results", [{"match_key": 700000 + i, "league": "tst.1", "season": 2025, "date": "2026-01-01T15:00Z",
+                           "completed": 1, "home_goals": h, "away_goals": a} for i, (h, a) in enumerate(games)])
+    picks._base_cache.clear()
+    n, base = picks.base_rates("tst.1")
+    assert n == 100 and abs(base[("game_result", "home")] - 0.45) < 1e-9 and base[("total", "over 0.5")] == 1.0
+    res = [markets.row("game_result", "home", 0.74), markets.row("game_result", "draw", 0.16),
+           markets.row("total", "over 0.5", 0.97, side="over", line=0.5),          # likeliest, but every game has a goal
+           markets.row("btts", "yes", 0.80)]                                        # 80% where 72% is normal: small lift
+    got = picks.best_pick(res, "tst.1")
+    assert (got["market"], got["selection"]) == ("game_result", "home") and abs(got["lift"] - 0.29) < 1e-9
+    assert picks.best_pick([markets.row("game_result", "home", 0.4)], "tst.1") is None   # nothing more likely than not
+

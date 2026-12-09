@@ -30,7 +30,7 @@ Every table comes out as CSV for R, pandas or a spreadsheet:
 
 ```
 curl "http://127.0.0.1:8787/v1/results?league=eng.1&season>=2012&csv=true" > epl.csv
-curl "http://127.0.0.1:8787/v1/fd_odds?league=eng.1&csv=true" > epl_prices.csv
+curl "http://127.0.0.1:8787/v1/team_ratings?csv=true" > ratings.csv
 ```
 
 or open the SQLite file directly (`$OPENPITCH_DATA/openpitch.db`; by default
@@ -41,6 +41,9 @@ the data is" under History before you rely on a column: some are one provider's 
 League, Fantasy Premier League, Open-Meteo, football-data.co.uk and bookmakers' public pages, each
 under its own terms. Use it for your own analysis, and check those terms before you republish it
 or use it commercially.
+
+Bookmaker prices (`/v1/odds`, `/v1/fd_odds`) are collected because the forecasts lean on the closing
+market, but the API does not serve them unless you set `OPENPITCH_PRICES=on` on your own copy.
 
 ## The OpenF1 mapping
 
@@ -56,17 +59,16 @@ or use it commercially.
 | `team_radio` | `/v1/commentary` | Minute-by-minute text commentary |
 | `pit` | `/v1/shots` | Shots only: xG, xGOT, goal-mouth y/z, distance, body part, situation |
 | `weather` | `/v1/weather` | Venue weather sampled every 10 min live, hourly for past matches (Open-Meteo) |
-| (none) | `/v1/odds` | Betting lines, a new row each time a line moves |
+| (none) | `/v1/odds` | Betting lines, a new row each time a line moves (only with `OPENPITCH_PRICES=on`) |
 | (none) | `/v1/fpl_players`, `/v1/fpl_live` | EPL: Fantasy PL prices, ownership, form, injury news, live bonus / BPS / ICT / xG |
 | (MQTT / websocket) | `/v1/stream` | Server-Sent Events for plays, shots, key events, commentary, score/clock changes, stat changes, weather |
 
 | (none) | `/v1/results` | **History**: every match of 38 leagues and the European cups from ESPN since August 2001, plus 55,000 games ESPN never stored taken from football-data.co.uk back to 1993-94 (~242,000 finished matches): score, shots, shots on target, corners, possession, fouls (box scores for ~113,000, patchy before 2012; a 0-0 corner, foul or possession pair from ESPN means "no data" and is stored as null), and the de-vigged closing 1X2 market for ~105,000 of them: ESPN's books from 2021-22 (EPL, UCL, UEL, big four), Pinnacle's closing line from 2012-13 for 23 domestic leagues (`mkt_source`, `mkt_pin_*`), closing over/under 2.5 from 2019-20 |
-| (none) | `/v1/fd_odds` | **football-data.co.uk** rows for 204,000 domestic-league matches since 1993-94, 158,000 of them with prices (from 2000-01): Pinnacle, Bet 365 and market-average 1X2 (pre-closing, and closing from 2012-13), over/under 2.5 and Asian handicap, plus referee and box score, each linked to `results` by `match_key` |
+| (none) | `/v1/fd_odds` | **football-data.co.uk** rows for 204,000 domestic-league matches since 1993-94, 158,000 of them with prices (from 2000-01): Pinnacle, Bet 365 and market-average 1X2 (pre-closing, and closing from 2012-13), over/under 2.5 and Asian handicap, plus referee and box score, each linked to `results` by `match_key` (only with `OPENPITCH_PRICES=on`) |
 | (none) | `/v1/team_ratings`, `/v1/team_ratings_history` | Attack / defence rating of ~1,400 clubs on one cross-league scale, refitted as results land |
 | (none) | `/v1/predictions`, `/v1/predictions_history` | 20,000-run Monte Carlo forecast for every EPL / UCL match in the next 8 days, then in-play every 15 s |
 | (none) | `/v1/market_probs` | **Every betting market** for those matches (spread, totals, game result, winner, double chance, draw no bet, 2 up, correct score, half time / full time, team totals, BTTS, first team to score, corners, goalscorers, assists), about 580 probabilities per match, settled on the same 20,000 simulations, with push and half-stake outcomes |
-| (none) | `/v1/best_bets` | Per upcoming match: `rank` 1 is its most profitable priced bet (always present, `value`=1 only at +3% or better), then any other +3% bets. Probability, best price, expected return, and the profit once settled |
-| (none) | `/v1/book_prices`, `/v1/book_prices_history` | The bookmaker prices behind it, mapped to our markets; the history keeps each price when it first appears or moves |
+| (none) | `/v1/top_picks` | Each upcoming match's **best bet**, chosen from our probabilities alone (no prices): probability, how often it happens in a typical game of the league, the lift between them, and whether it won once the match ends |
 | (none) | `/v1/simulate`, `/v1/simulate/table`, `/v1/model`, `/v1/backtest` | On-demand simulations, the season simulator, and the model's out-of-sample record against the betting market |
 
 `GET /v1` lists every endpoint with its current row count and field names. `GET /v1/status`
@@ -303,42 +305,31 @@ markets have no historical prices to test against.
 
 ### Best bets
 
-Every 10 minutes, for matches in the next 8 days and only before kickoff, the server reads
-DraftKings and Bet 365 prices from ESPN (`book_prices`). For every match it keeps the priced bet
-with the highest expected return at the best price as `rank` 1, even when that return is negative,
-plus any other bet at +3% or better (`best_bets`). `value` = 1 marks the +3% ones:
+Each upcoming match gets one best bet, chosen from its own probabilities. No bookmaker price is
+used or shown, so the pick says what is likely, not what pays.
+
+Picking the likeliest outcome would be useless: "over 1.5 goals" is 75% or more in most games. So
+the best bet is, among outcomes more likely than not, the one whose probability stands furthest
+above how often it happens in an average game of the same league over the last four seasons:
 
 ```
-expected return per unit = p (odds − 1) + half_win (odds − 1) / 2 − half_loss / 2 − P(lose)
-GET /v1/best_bets?rank=1&order_by=-expected_return     # one top pick per game
-GET /v1/best_bets?value=1                              # only the +3% bets
+lift = p − base_rate        best bet = the eligible outcome with the largest lift, p ≥ 50%
+GET /v1/top_picks?order_by=date_start                   # one per upcoming match
 ```
 
-The web page shows each game's top pick on its forecast card, lists all of them under **Most
-profitable bet for each game**, and stars them in each match's probability view. A pick below +3% is
-labelled as the least bad price, not a value bet. Odds appear only for these picks.
+Eligible outcomes are the ones the 90-minute score settles with no push: match result, double
+chance, both teams to score, and the half-goal lines of total goals, team goals and the spread.
+Example: Liverpool v Porto, "Liverpool or draw" at 84% where home sides avoid defeat 68% of the time
+in the Champions League, lift +16 points. When one side is favoured, "that side or the draw" often
+has the largest lift, because it adds the draw to the favourite's win.
 
-**What to trust.** Each flagged bet carries a `basis`:
+The page shows the pick on each forecast card, lists them under **Best bet for each game**, and
+stars it in the match's probability view.
 
-* `consensus`: match result, double chance, draw no bet, totals and spread. The simulation is
-  anchored to the de-vigged average of the books, so an edge here is one bookmaker's price
-  differing from the others. Since the totals anchor, these gaps have been small: across the next
-  eight UCL matches the largest was +0.8%, so they rarely clear the +3% bar.
-* `model`: goalscorers (flagged only once both line-ups are published) and first team to score.
-  These rest on our player and timing models and have never been tested against prices.
-
-**Prices we skip.** DraftKings props arrive as a bare price with no side. A "Total Corners 8.5" item
-can be the over or the under, because both are listed under the same name. Corner, team-goal,
-correct-score and BTTS props are therefore skipped, not guessed. An earlier build read the under 8.5
-corners at 2.90 as the over and claimed a +95% edge. Props not updated for 36 hours are dropped too.
-
-**Track record.** The last pre-kickoff picks for each match are kept. After full time, every pick
-the 90-minute score can settle (result, double chance, draw no bet, BTTS, totals, team totals,
-spread, quarter lines split) gets its `profit` per unit. The running record is in `/v1/model` as
-`best_bets_record`, split into `top_pick_per_game` (every rank-1 pick) and `value_bets` (only the
-+3% ones), and on the page. Each price is also stored when it first appears or moves
-(`book_prices_history`), so the signals can be re-tested later. No pick has settled yet. Until a few
-hundred have, treat the flags as leads, not proven value.
+**Track record.** The last pre-kickoff pick for each match is kept. After full time it gets `hit`
+(1 if it won) and the final score. `/v1/model` has the running `top_pick_record`: how many won,
+against the average probability we gave them. If the probabilities are right, the two match. No
+pick has settled yet.
 
 ## Sources
 

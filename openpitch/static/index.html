@@ -88,8 +88,8 @@ dialog#probs[open]{display:flex;flex-direction:column}dialog#probs::backdrop{bac
       <button>Simulate</button>
     </form>
     <div id="simOut"></div>
-    <h2>Most profitable bet for each game</h2>
-    <div id="best"><div class="empty">Bets appear once bookmaker prices are in for an upcoming match.</div></div>
+    <h2>Best bet for each game</h2>
+    <div id="best"><div class="empty">Best bets appear once the next forecasts are in.</div></div>
     <h2>Next matches</h2>
     <div class="cards" id="fcards"><div class="empty">Forecasts appear once the model has run.</div></div>
   </section>
@@ -197,8 +197,8 @@ function slab(r){const {H,A}=PV,s=r.selection;
  return s}
 const sub=r=>[r.push>5e-4?'push '+pct(r.push):'',r.half_win>5e-4?'½ win '+pct(r.half_win):'',r.half_loss>5e-4?'½ loss '+pct(r.half_loss):''].filter(Boolean).join(' · ');
 function cell(r){if(!r)return '<td class="n mute">–</td>';const b=PV.hot.get(K(r.market,r.selection)),x=sub(r);
- return `<td class="n${b?' hot':''}">${pct(r.p)}${x?`<small>${x}</small>`:''}${b?`<small class="badge">★ ${b.rank==1?'most profitable':'value'} ${b.odds.toFixed(2)} at ${esc(b.book)} (${ev(b)})</small>`:''}</td>`}
-const ev=b=>(b.expected_return>=0?'+':'')+(100*b.expected_return).toFixed(1)+'%';
+ return `<td class="n${b?' hot':''}">${pct(r.p)}${x?`<small>${x}</small>`:''}${b?`<small class="badge">★ best bet</small>`:''}</td>`}
+const lift=b=>'+'+Math.round(100*b.lift)+' pts';
 function pickLine(b){return `${esc(mname(b.market))}: ${esc(slab(b))}`}
 function tbl(head,rows){return `<div class="scroll"><table class="mkt"><thead><tr>${head.map((h,i)=>`<th scope="col"${i?' class="n"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
 function across(m,sels){const rs=sels.map(s=>P(m,s));if(!rs.some(Boolean))return '';
@@ -242,20 +242,16 @@ function groups(){const {H,A}=PV;const ko=PV.rows.filter(r=>r.market=='winner').
   {id:'cs',name:'Correct Score',show:has('correct_score'),html:csGrid},
   {id:'corners',name:'Corners',show:has('total_corners'),html:()=>`<h3>Total Corners</h3>${ou('total_corners')}<div class="cols"><div><h3>${esc(H)} Corners</h3>${ou('home_corners')}</div><div><h3>${esc(A)} Corners</h3>${ou('away_corners')}</div></div><h3>Most Corners</h3>${across('most_corners',['home','tie','away'])}`},
   {id:'players',name:'Goalscorers & Assists',show:has(...PLAYER_MK.map(x=>x[0])),html:players}].filter(g=>g.show)}
-function bestBox(){if(!PV.best.length)return '';const top=PV.best[0];
- return `<div class="bb" id="g-best"><h3>★ Most profitable bet for this game</h3>`
-  +`<p style="font-size:16px;margin:4px 0"><b>${pickLine(top)}</b> at <b>${top.odds.toFixed(2)}</b> (${esc(top.book)}): our probability ${pct(top.p)}, expected return <b class="${top.value?'badge':''}">${ev(top)}</b> per unit${top.value?'':' <span class="mute">(no bet here clears +3%: this is the least bad price, not a value bet)</span>'}</p>`
-  +(PV.best.length>1?'<p class="mute">Other bets at +3% or better:</p>'+tbl(['Bet','Our Probability','Best Price','Expected Return'],PV.best.slice(1).map(b=>
-  `<tr><th scope="row">${pickLine(b)}</th><td class="n">${pct(b.p)}</td><td class="n">${b.odds.toFixed(2)} <span class="mute">${esc(b.book)}</span></td><td class="n">${ev(b)}</td></tr>`)):'')
+function bestBox(){if(!PV.best.length)return '';const t=PV.best[0];
+ return `<div class="bb" id="g-best"><h3>★ Best bet for this game</h3>`
+  +`<p style="font-size:16px;margin:4px 0"><b>${pickLine(t)}</b>: our probability <b>${pct(t.p)}</b>. In a typical game of this league it happens ${pct(t.base_rate)} of the time, so this game stands out by <b class="badge">${lift(t)}</b>.</p>`
   +`<p class="mute">${basisNote()}</p></div>`}
 let RECORD=null;
-const BASIS_NOTE_BASE='Expected return = what a 1-unit stake makes on average at that price if our probabilities are right. The most profitable bet is picked before kickoff from DraftKings and Bet 365 prices; only +3% or more counts as value. '+
- 'Match result, double chance, draw no bet, goal totals and spread are anchored to the de-vigged market, so an edge there is a gap between bookmakers. '+
- 'Goalscorer (only once line-ups are out), corner and team-goal edges rest on our model and are not yet proven against prices. ';
-const recTxt=(r,what)=>r&&r.settled?`${what}: ${r.settled} settled, ${r.profit_units>=0?'+':''}${r.profit_units} units (${(100*r.roi).toFixed(1)}% per bet)`:`${what}: none settled yet`;
-const basisNote=()=>BASIS_NOTE_BASE+'Track record, settled automatically after full time. '+recTxt(RECORD?.top_pick_per_game,'Top pick per game')+'; '+recTxt(RECORD?.value_bets,'+3% value bets')+'.';
+const BASIS_NOTE_BASE='How the best bet is chosen: among all the probabilities for this game, the outcome that is more likely than not and stands furthest above how often it happens in an average game of the league (last four seasons). It uses no bookmaker prices, so it says what is likely, not what pays. ';
+const recTxt=r=>r&&r.settled?`Track record: ${r.won} of ${r.settled} best bets won (${(100*r.win_rate).toFixed(0)}%); we gave them ${(100*r.average_probability).toFixed(0)}% on average.`:'Track record: none settled yet; picks are settled automatically after full time.';
+const basisNote=()=>BASIS_NOTE_BASE+recTxt(RECORD);
 function renderProbs(){const gs=groups();const pick=$('#pJump').value;
- $('#pJump').innerHTML=`<option value="">All Markets</option>`+(PV.best.length?`<option value="best">★ Most Profitable Bet</option>`:'')+gs.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
+ $('#pJump').innerHTML=`<option value="">All Markets</option>`+(PV.best.length?`<option value="best">★ Best Bet</option>`:'')+gs.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
  if([...$('#pJump').options].some(o=>o.value==pick))$('#pJump').value=pick;
  const v=$('#pJump').value;
  $('#pBody').innerHTML=(!v||v=='best'?bestBox():'')+(v=='best'?'':gs.filter(g=>!v||g.id==v).map(g=>`<section class="grp" id="g-${g.id}"><h3>${esc(g.name)}</h3>${g.html()}</section>`).join(''))
@@ -266,7 +262,7 @@ $('#probs').addEventListener('close',()=>{clearInterval(PV.timer);PV.timer=null;
 $('#probs').addEventListener('click',e=>{if(e.target.id=='probs')$('#probs').close()});
 function setRows(rows,best){PV.rows=rows||[];PV.idx=new Map(PV.rows.map(r=>[K(r.market,r.selection),r]));PV.best=best||[];PV.hot=new Map(PV.best.map(b=>[K(b.market,b.selection),b]))}
 async function loadProbs(key){const [rows,best]=await Promise.all([j('/v1/market_probs?match_key='+key+'&order_by=ord&limit=5000'),
- j('/v1/best_bets?match_key='+key+'&order_by=rank').catch(()=>[])]);if(PV.key!==key)return;
+ j('/v1/top_picks?match_key='+key).catch(()=>[])]);if(PV.key!==key)return;
  const r=rows[0];setRows(rows,r?.phase=='live'?[]:best);
  if(r){PV.H=r.home_team;PV.A=r.away_team;$('#pTitle').textContent=`${r.home_team} v ${r.away_team}`;
   $('#pSub').textContent=[(r.competition||'').toUpperCase(),r.phase=='live'?`in play, ${r.score} at ${Math.round(r.minute)}'`:new Date(r.date_start).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),
@@ -282,13 +278,13 @@ function openSim(s){PV.key=null;clearInterval(PV.timer);PV.timer=null;$('#pJump'
 function cardKeys(sel,fn){document.querySelectorAll(sel).forEach(c=>{c.tabIndex=0;c.setAttribute('role','button');c.onclick=()=>fn(c);c.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();fn(c)}}})}
 let TOPS={};
 async function loadBest(){const now=new Date().toISOString().slice(0,16);
- const bs=await j('/v1/best_bets?rank=1&date_start>='+now+'&order_by=-expected_return&limit=100');
+ const bs=await j('/v1/top_picks?date_start>='+now+'&order_by=date_start&limit=100');
  TOPS=Object.fromEntries(bs.map(b=>[b.match_key,b]));
- document.querySelectorAll('#fcards .card').forEach(c=>{const b=TOPS[c.dataset.mk],el=c.querySelector('.tp');if(el&&b){PV.H=b.home_team;PV.A=b.away_team;el.className='tp'+(b.value?' hot':'');
-  el.innerHTML=`★ Most profitable: ${pickLine(b)} · ${b.odds.toFixed(2)} ${esc(b.book)} · <b>${ev(b)}</b>`}});
- if(!bs.length){$('#best').innerHTML='<div class="empty">No bookmaker prices yet for the upcoming matches (checked every 10 minutes for the next 8 days).</div>';return}
- $('#best').innerHTML=`<div class="scroll"><table class="mkt"><thead><tr><th scope="col">Match</th><th scope="col">Bet</th><th scope="col" class="n">Our Probability</th><th scope="col" class="n">Best Price</th><th scope="col" class="n">Expected Return</th></tr></thead><tbody>`+
-  bs.map(b=>{PV.H=b.home_team;PV.A=b.away_team;return `<tr class="vrow${b.value?' hot':''}" data-mk="${b.match_key}" title="Show every probability for this match"><td>${esc(b.home_team)} v ${esc(b.away_team)}<small>${new Date(b.date_start).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</small></td><th scope="row">${esc(mname(b.market))}: ${esc(slab(b))}</th><td class="n">${pct(b.p)}</td><td class="n">${b.odds.toFixed(2)} <span class="mute">${esc(b.book)}</span></td><td class="n${b.value?' badge':''}">${ev(b)}</td></tr>`}).join('')+
+ document.querySelectorAll('#fcards .card').forEach(c=>{const b=TOPS[c.dataset.mk],el=c.querySelector('.tp');if(el&&b){PV.H=b.home_team;PV.A=b.away_team;el.className='tp hot';
+  el.innerHTML=`★ Best bet: ${pickLine(b)} · <b>${pct(b.p)}</b> <span class="mute">(normally ${pct(b.base_rate)})</span>`}});
+ if(!bs.length){$('#best').innerHTML='<div class="empty">No forecasts yet for the upcoming matches (made every 10 minutes for the next 8 days).</div>';return}
+ $('#best').innerHTML=`<div class="scroll"><table class="mkt"><thead><tr><th scope="col">Match</th><th scope="col">Best Bet</th><th scope="col" class="n">Our Probability</th><th scope="col" class="n">Typical Game</th><th scope="col" class="n">Stands Out By</th></tr></thead><tbody>`+
+  bs.map(b=>{PV.H=b.home_team;PV.A=b.away_team;return `<tr class="vrow hot" data-mk="${b.match_key}" title="Show every probability for this match"><td>${esc(b.home_team)} v ${esc(b.away_team)}<small>${new Date(b.date_start).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</small></td><th scope="row">${esc(mname(b.market))}: ${esc(slab(b))}</th><td class="n"><b>${pct(b.p)}</b></td><td class="n mute">${pct(b.base_rate)}</td><td class="n badge">${lift(b)}</td></tr>`}).join('')+
   `</tbody></table></div><p class="mute">${basisNote()}</p>`;
  cardKeys('#best .vrow',c=>openProbs(+c.dataset.mk))}
 async function loadForecasts(){
@@ -296,9 +292,9 @@ async function loadForecasts(){
  const ps=await j('/v1/predictions?phase=pre&date_start>='+now+'&order_by=date_start&limit=12');
  if(ps.length)$('#fcards').innerHTML=ps.map(p=>`<div class="card" data-mk="${p.match_key}" aria-label="Show every probability for ${esc(p.home_team)} v ${esc(p.away_team)}"><div class="row mute"><span>${esc((p.competition||'').toUpperCase())}</span><span>${new Date(p.date_start).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</span></div>
   <div class="row"><span>${esc(p.home_team)}</span><span class="mute">xG ${p.xg_home}</span></div><div class="row"><span>${esc(p.away_team)}</span><span class="mute">xG ${p.xg_away}</span></div>
-  ${bar(p.p_home,p.p_draw,p.p_away)}<div class="mute">likeliest ${esc(p.top_score)} · ${p.market_home!=null?`market ${pct(p.market_home)} / ${pct(p.market_draw)} / ${pct(p.market_away)}`:'no market price'}</div><div class="tp mute"></div></div>`).join('');
+  ${bar(p.p_home,p.p_draw,p.p_away)}<div class="mute">likeliest ${esc(p.top_score)} · ${p.market_home!=null?`market ${pct(p.market_home)} / ${pct(p.market_draw)} / ${pct(p.market_away)}`:'no market yet'}</div><div class="tp mute"></div></div>`).join('');
  cardKeys("#fcards .card",c=>openProbs(+c.dataset.mk));
- const m=await j("/v1/model");RECORD=m.best_bets_record||null;safe(loadBest)();const bt=(m.backtest||[]).find(b=>b.scope=='epl');
+ const m=await j("/v1/model");RECORD=m.top_pick_record||null;safe(loadBest)();const bt=(m.backtest||[]).find(b=>b.scope=='epl');
  $('#modelMeta').textContent=m.fit?`ratings for ${m.fit.teams} clubs from ${m.fit.matches.toLocaleString()} matches, fitted through ${m.fit.as_of}`+(bt&&bt.model_rps?` · EPL backtest ${(bt.period||'').replace(/^\[|\)$/g,'').replace(',',' to ')}: RPS model ${(+(bt.pinnacle_close_rps?bt.model_vs_pinnacle_rps:bt.model_rps)).toFixed(4)} vs closing odds ${(+(bt.pinnacle_close_rps||bt.market_close_rps)).toFixed(4)}`+(bt.pinnacle_close_rps?' (Pinnacle)':'')+' (lower is better; the forecast uses the odds when they exist)':''):'';
 }
 $('#simf').onsubmit=async e=>{e.preventDefault();$('#simOut').innerHTML='<div class="empty">Simulating…</div>';

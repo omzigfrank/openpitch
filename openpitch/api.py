@@ -10,6 +10,7 @@ import asyncio
 import csv
 import io
 import json
+import os
 import re
 from datetime import datetime, timezone
 from urllib.parse import unquote_plus
@@ -20,6 +21,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, Response, StreamingResponse
 
 from . import auth, bus, db
+
+# Bookmaker prices feed the forecasts but are not served: they belong to the bookmakers and data providers.
+# Set OPENPITCH_PRICES=on (your own copy, your own analysis) to query them.
+PRICE_TABLES = {"odds", "fd_odds"}
+
+
+def served(table: str) -> bool:
+    return table in db.TABLES and (table not in PRICE_TABLES or os.environ.get("OPENPITCH_PRICES", "off").lower() == "on")
 from .engine import STATUS
 
 app = FastAPI(title="OpenPitch", version="0.1.0",
@@ -122,7 +131,7 @@ def catalogue(request: Request, client=Guard):
     conn = ro()
     existing = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     for name, (pk, _, desc) in db.TABLES.items():
-        if name not in existing:
+        if name not in existing or not served(name):
             continue
         cols = [r[1] for r in conn.execute(f'PRAGMA table_info("{name}")')]
         n = conn.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
@@ -277,10 +286,10 @@ def model_info(request: Request, client=Guard):
     params = {r["name"]: json.loads(r["value"]) for r in db.query("SELECT name, value FROM model_params", (), conn) if r.get("value")}
     run = db.scalar("SELECT MAX(run_id) FROM backtest", (), conn)
     bt = db.query("SELECT * FROM backtest WHERE run_id=? ORDER BY scope", (run,), conn) if run else []
-    from . import books
-    best = books.record(conn)
+    from . import picks
+    best = picks.record(conn)
     return jresp({"fit": params.get("fit"), "settings": params.get("settings"), "backtest_run": run, "backtest": bt,
-                  "totals_backtest": params.get("totals_backtest"), "best_bets_record": best,
+                  "totals_backtest": params.get("totals_backtest"), "top_pick_record": best,
                   "market_benchmark": "Archived 1X2 selected by match (see results.mkt_source). ESPN draw prices can lack quote timestamps.",
                   "period_convention": "New runs use [start,end) in UTC."}, request=request)
 
@@ -289,7 +298,7 @@ def model_info(request: Request, client=Guard):
 def table_query(table: str, request: Request, client=Guard):
     """Query any table. Filters: field=value, field>=value, field<value, field!=value, field=null;
     options: csv=true, order_by=-field, limit, offset, fields=a,b. See /v1 for tables and fields."""
-    if table not in db.TABLES:
+    if not served(table):
         raise HTTPException(404, f"unknown endpoint /v1/{table}; see /v1 for the catalogue")
     types = coltypes(table)
     if not types:
