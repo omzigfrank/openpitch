@@ -10,3 +10,4 @@ data/
 .env
 # private status report for the maintainer
 FORECASTS-REPORT.md
+live-check/
