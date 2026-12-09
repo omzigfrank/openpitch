@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+*.db
+*.db-wal
+*.db-shm
+.venv/
+venv/
+data/
+.env
+# private status report for the maintainer
+FORECASTS-REPORT.md

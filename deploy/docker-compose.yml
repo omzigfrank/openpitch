@@ -1,0 +1,39 @@
+# OpenPitch behind Caddy (automatic HTTPS).
+#   OPENPITCH_DOMAIN=api.example.com docker compose up -d --build
+# Then, on the host:
+#   docker compose exec openpitch openpitch backfill
+#   docker compose exec openpitch openpitch keys create --name "Alice" --contact alice@example.com
+services:
+  openpitch:
+    build: ..
+    restart: unless-stopped
+    environment:
+      OPENPITCH_AUTH: ${OPENPITCH_AUTH:-keys}     # keys | open | off
+      OPENPITCH_TRUST_PROXY: "1"                  # Caddy sets X-Forwarded-For
+      OPENPITCH_DATA: /data
+    volumes:
+      - openpitch_data:/data
+    expose:
+      - "8787"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8787/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [openpitch]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      OPENPITCH_DOMAIN: ${OPENPITCH_DOMAIN:?set OPENPITCH_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  openpitch_data:
+  caddy_data:

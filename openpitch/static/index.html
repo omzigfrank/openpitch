@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenPitch: live football data API</title>
+<style>
+:root{--bg:#0b0f14;--panel:#121922;--line:#223041;--ink:#e8eef5;--mute:#8aa0b6;--home:#35e0a1;--away:#ff5d8f;--acc:#5cc8ff;--warn:#ffd166}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+header{padding:28px 32px 8px;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:28px;letter-spacing:-.02em}h1 b{color:var(--acc)}
+.tag{color:var(--mute)}a{color:var(--acc)}
+main{padding:8px 32px 48px;display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media (max-width:600px){main{padding:8px 14px 40px}header{padding:20px 14px 8px}}
+#cat{display:block;overflow-x:auto}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:8px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;transition:border-color .2s}
+.card:hover,.card.sel{border-color:var(--acc)}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.score{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.clock{color:var(--warn);font-weight:600}.mute{color:var(--mute);font-size:13px}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--away);margin-right:6px;animation:p 1.2s infinite}
+@keyframes p{50%{opacity:.25}}
+.split{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}
+@media (max-width:900px){.split{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+svg{width:100%;height:auto;display:block}
+#ticker{height:420px;overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.ev{padding:6px 8px;border-radius:6px;background:#0f151d;border-left:3px solid var(--line);animation:in .4s}
+.ev.shots{border-color:var(--warn)}.ev.key_events{border-color:var(--away)}.ev.matches{border-color:var(--acc)}.ev.weather{border-color:#9b8cff}
+@keyframes in{from{opacity:0;transform:translateY(-4px)}}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600}code{font:12px ui-monospace,Consolas,monospace;color:#cfe6ff;background:#0f151d;padding:1px 5px;border-radius:4px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--mute);margin-top:6px}.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.empty{color:var(--mute);padding:12px 0}
+#keybar{display:none;background:#1a2330;border:1px solid var(--warn);border-radius:12px;padding:14px 16px;gap:10px;align-items:center;flex-wrap:wrap}
+#keybar input{flex:1;min-width:240px;background:#0f151d;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font:13px ui-monospace,Consolas,monospace}
+button{background:var(--acc);color:#04121d;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
+pre{background:#0f151d;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;color:#cfe6ff;margin:8px 0}
+.pbar{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:8px 0 4px;background:var(--line)}
+.pbar i{display:block;height:100%}.pbar .h{background:var(--home)}.pbar .d{background:#5b6b7c}.pbar .a{background:var(--away)}
+.plab{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.simf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 12px}
+.simf input[type=text],.simf input[type=number]{background:#0f151d;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font:14px system-ui,sans-serif}
+.simf input[type=text]{flex:1;min-width:160px}.simf input[type=number]{width:110px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin-top:10px}
+.kv div{background:#0f151d;border-radius:8px;padding:8px 10px}.kv b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.mkt{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}
+.mkt td,.mkt th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left}.mkt th{color:var(--mute);font-weight:500}
+.mkt td.n,.mkt th.n{text-align:right}.mkt tbody th{font-weight:500;color:var(--ink)}
+.mkt small{display:block;color:var(--mute);font-size:11px;line-height:1.3}
+select{background:#0f151d;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
+dialog#probs{width:min(1120px,96vw);max-height:92vh;padding:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px}
+dialog#probs[open]{display:flex;flex-direction:column}dialog#probs::backdrop{background:rgba(3,6,10,.75)}
+.ph{border-bottom:1px solid var(--line);padding:14px 18px;display:grid;gap:8px}.ph h2{margin:0;font-size:20px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.pb{padding:4px 18px 24px;overflow:auto}.pb .mkt{width:auto;min-width:min(100%,340px)}.pb .mkt td,.pb .mkt th{padding:4px 14px 4px 8px}.pb .mkt td.n{min-width:72px}
+.grp{margin-top:18px}.grp h3{font-size:14px;margin:0 0 4px;font-weight:650}.grp p{margin:2px 0 6px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:8px 24px}
+.scroll{overflow-x:auto}
+.hot{background:rgba(255,209,102,.13);box-shadow:inset 3px 0 0 var(--warn)}.badge{color:var(--warn);font-weight:600}
+.bb{margin-top:14px;border:1px solid var(--warn);border-radius:10px;padding:10px 14px;background:#17170f}.bb h3{color:var(--warn)}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.vrow{cursor:pointer}.vrow:hover{background:#0f151d}.tp{margin-top:6px;font-size:12px;padding:4px 6px;border-radius:6px}.tp:empty{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Open<b>Pitch</b></h1>
+  <span class="tag">Open, live football data for the Premier League &amp; Champions League. Every endpoint is a table, every column is a filter.</span>
+  <a href="/docs">API docs</a> <a href="/v1/status">status</a>
+</header>
+<main>
+  <section id="keybar"><span>This server needs an API key.</span><input id="keyin" placeholder="op_..." aria-label="API key" autocomplete="off"><button id="keysave">Use key</button><span class="mute" id="keymsg"></span></section>
+  <section>
+    <h2 id="matchesTitle">Live now</h2>
+    <div class="cards" id="cards"><div class="empty">Loading…</div></div>
+  </section>
+  <section class="panel">
+    <div class="row"><h2 style="margin:0">Forecasts</h2><span class="mute" id="modelMeta"></span></div>
+    <form id="simf" class="simf">
+      <input type="text" id="simH" value="Arsenal" aria-label="Home team" placeholder="Home team">
+      <input type="text" id="simA" value="Chelsea" aria-label="Away team" placeholder="Away team">
+      <input type="number" id="simN" value="20000" min="100" max="200000" step="100" aria-label="Number of simulations">
+      <label class="mute"><input type="checkbox" id="simNeutral"> neutral venue</label>
+      <label class="mute"><input type="checkbox" id="simKO"> knockout</label>
+      <button>Simulate</button>
+    </form>
+    <div id="simOut"></div>
+    <h2>Most profitable bet for each game</h2>
+    <div id="best"><div class="empty">Bets appear once bookmaker prices are in for an upcoming match.</div></div>
+    <h2>Next matches</h2>
+    <div class="cards" id="fcards"><div class="empty">Forecasts appear once the model has run.</div></div>
+  </section>
+  <section class="split">
+    <div class="panel">
+      <div class="row"><h2 id="pitchTitle" style="margin:0">Shot map</h2><span class="mute" id="pitchMeta"></span></div>
+      <svg viewBox="-2 -2 109 72" id="pitch" aria-label="Shot map"></svg>
+      <div class="legend"><span><span class="sw" style="background:var(--home)"></span>home (attacks right)</span><span><span class="sw" style="background:var(--away)"></span>away (attacks left)</span><span>dot size = xG, ring = goal</span></div>
+    </div>
+    <div class="panel">
+      <h2 style="margin-top:0">Live feed <span class="mute">(/v1/stream)</span></h2>
+      <div id="ticker"></div>
+    </div>
+  </section>
+  <section class="panel">
+    <h2 style="margin-top:0">Use the API</h2>
+    <p class="mute" id="authnote">Send your key in the <code>X-API-Key</code> header (or <code>?api_key=</code> for browser streams). Responses carry <code>X-RateLimit-Remaining</code> and <code>X-Quota-Remaining-Today</code>.</p>
+    <div class="qs">
+<pre>curl -H "X-API-Key: $OPENPITCH_KEY" \
+  "<span class="origin"></span>/v1/shots?match_key=latest&amp;xg&gt;=0.3"</pre>
+<pre>import requests
+r = requests.get("<span class="origin"></span>/v1/plays",
+    params={"match_key": "latest", "type": "Pass"},
+    headers={"X-API-Key": KEY})
+plays = r.json()</pre>
+<pre>// live push (Server-Sent Events)
+const es = new EventSource(
+  "<span class="origin"></span>/v1/stream?topic=shots,key_events&amp;api_key=" + KEY);
+es.addEventListener("shots", e =&gt; console.log(JSON.parse(e.data)));</pre>
+    </div>
+  </section>
+  <section class="panel">
+    <h2 style="margin-top:0">Endpoints</h2>
+    <p class="mute">Filter with <code>field=value</code>, <code>field&gt;=value</code>, <code>field&lt;value</code>, <code>field!=value</code>. Add <code>csv=true</code>, <code>order_by=-field</code>, <code>limit</code>, <code>offset</code>, <code>fields=a,b</code>. <code>match_key=latest</code> or <code>match_key=live</code> resolve automatically.
+    Examples: <a href="/v1/shots?match_key=latest&xg>=0.3"><code>/v1/shots?match_key=latest&amp;xg&gt;=0.3</code></a>
+    <a href="/v1/player_stats?stat=top_speed&order_by=-value_num&limit=20"><code>/v1/player_stats?stat=top_speed&amp;order_by=-value_num&amp;limit=20</code></a></p>
+    <table id="cat"><thead><tr><th>Endpoint</th><th>Rows</th><th>Fields</th><th>What it is</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+<dialog id="probs" aria-labelledby="pTitle">
+  <div class="ph">
+    <div class="row"><h2 id="pTitle">Probabilities</h2><button class="ghost" id="pClose" aria-label="Close">Close</button></div>
+    <div class="mute" id="pSub"></div>
+    <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><label class="mute" for="pJump">Show</label><select id="pJump"></select></div>
+  </div>
+  <div class="pb" id="pBody"></div>
+</dialog>
+<script>
+const $=s=>document.querySelector(s);let sel=null,es=null;let KEY=localStorage.getItem('openpitch_key')||'';
+document.querySelectorAll('.origin').forEach(e=>e.textContent=location.origin);
+const withKey=u=>KEY?u+(u.includes('?')?'&':'?')+'api_key='+encodeURIComponent(KEY):u;
+$('#keysave').onclick=()=>{KEY=$('#keyin').value.trim();localStorage.setItem('openpitch_key',KEY);$('#keymsg').textContent='';boot()};const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+class NeedKey extends Error{}
+async function j(u){const r=await fetch(u,{headers:KEY?{'X-API-Key':KEY}:{}});
+ if(r.status==401){$('#keybar').style.display='flex';$('#keymsg').textContent=KEY?'That key was rejected.':'';throw new NeedKey()}
+ if(r.status==429){$('#keymsg').textContent='Rate limited, slowing down.';throw new Error('429')}
+ $('#keybar').style.display='none';return r.json()}
+function pitch(){return `<rect x="0" y="0" width="105" height="68" fill="#0e2a1c" stroke="#3a6b52" stroke-width=".4"/>
+<line x1="52.5" y1="0" x2="52.5" y2="68" stroke="#3a6b52" stroke-width=".4"/><circle cx="52.5" cy="34" r="9.15" fill="none" stroke="#3a6b52" stroke-width=".4"/>
+<rect x="0" y="13.85" width="16.5" height="40.3" fill="none" stroke="#3a6b52" stroke-width=".4"/><rect x="88.5" y="13.85" width="16.5" height="40.3" fill="none" stroke="#3a6b52" stroke-width=".4"/>
+<rect x="0" y="24.85" width="5.5" height="18.3" fill="none" stroke="#3a6b52" stroke-width=".4"/><rect x="99.5" y="24.85" width="5.5" height="18.3" fill="none" stroke="#3a6b52" stroke-width=".4"/>
+<rect x="-1.5" y="30.34" width="1.5" height="7.32" fill="#3a6b52"/><rect x="105" y="30.34" width="1.5" height="7.32" fill="#3a6b52"/>`}
+async function loadMatches(){
+  let ms=await j('/v1/live');let title='Live now';
+  if(!ms.length){ms=await j('/v1/matches?status_state=post&order_by=-date_start&limit=6');title='No match live. Latest results'}
+  $('#matchesTitle').textContent=title;
+  if(!ms.length){$('#cards').innerHTML='<div class="empty">No matches ingested yet.</div>';return}
+  const preds=await loadPreds(ms.map(m=>m.match_key)).catch(()=>({}));
+  $('#cards').innerHTML=ms.map(m=>{const xg={};const pr=preds[m.match_key];(m.xg||[]).forEach(x=>xg[x.team_id]=x.xg);
+   return `<div class="card ${sel==m.match_key?'sel':''}" data-k="${m.match_key}" data-h="${m.home_team_id}" data-hn="${esc(m.home_team_name)}" data-an="${esc(m.away_team_name)}" aria-label="Show every probability for ${esc(m.home_team_name)} v ${esc(m.away_team_name)}">
+   <div class="row mute"><span>${m.status_state=='in'?'<span class="live-dot"></span>':''}${esc(m.competition?.toUpperCase())} · ${esc(m.round_name||m.stage||'')}</span><span class="clock">${esc(m.status_state=='in'?m.clock_display:m.status_detail)}</span></div>
+   <div class="row"><span>${esc(m.home_team_name)}</span><span class="score">${m.home_score??'-'}</span></div>
+   <div class="row"><span>${esc(m.away_team_name)}</span><span class="score">${m.away_score??'-'}</span></div>
+   ${m.xg?`<div class="mute">xG ${xg[m.home_team_id]??0} – ${xg[m.away_team_id]??0} · ${m.plays_ingested} events</div>`:''}
+   ${pr&&m.status_state!='post'?bar(pr.p_home,pr.p_draw,pr.p_away)+`<div class="mute">${pr.phase=='live'?'in-play forecast':'pre-match forecast'}</div>`:''}</div>`}).join('');
+  cardKeys('#cards .card',c=>{sel=+c.dataset.k;document.querySelectorAll('#cards .card').forEach(x=>x.classList.toggle('sel',x==c));loadShots();
+   openProbs(sel,c.dataset.hn+' v '+c.dataset.an)});
+  if(!sel){sel=ms[0].match_key;loadShots();document.querySelector('#cards .card')?.classList.add('sel')}
+}
+const pct=x=>(100*x).toFixed(1)+'%';
+function bar(h,d,a){return `<div class="pbar" role="img" aria-label="home ${pct(h)}, draw ${pct(d)}, away ${pct(a)}"><i class="h" style="width:${100*h}%"></i><i class="d" style="width:${100*d}%"></i><i class="a" style="width:${100*a}%"></i></div>
+ <div class="plab"><span>${pct(h)}</span><span>draw ${pct(d)}</span><span>${pct(a)}</span></div>`}
+async function loadPreds(keys){if(!keys.length)return{};const r=await j('/v1/predictions?match_key='+keys.join(',')+'&fields=match_key,p_home,p_draw,p_away,phase,xg_home,xg_away,top_score');
+ return Object.fromEntries(r.map(p=>[p.match_key,p]))}
+// ---------------------------------------------------------------- every probability for one match
+const MT={game_result:'Match Result',winner:'To Advance',double_chance:'Double Chance',winner_push_if_tied:'Draw No Bet',result_2_up:'2 Up',
+ spread:'Spread',total:'Total Goals',total_goals:'Exact Total Goals',total_goals_band:'Total Goals Range',btts:'Both Teams to Score',
+ first_team_to_score:'First Team to Score',half_time_result:'Half Time Result',half_time_full_time:'Half Time / Full Time',correct_score:'Correct Score',
+ total_corners:'Total Corners',most_corners:'Most Corners',anytime_scorer:'Anytime Goalscorer',first_scorer:'First Goalscorer',last_scorer:'Last Goalscorer',
+ two_or_more_goals:'2+ Goals',hat_trick:'Hat-Trick',to_assist:'To Assist',score_or_assist:'Score or Assist'};
+const PLAYER_MK=[['anytime_scorer','Anytime'],['first_scorer','First'],['last_scorer','Last'],['two_or_more_goals','2+'],['hat_trick','Hat-Trick'],['to_assist','Assist'],['score_or_assist','Score or Assist']];
+let PV={rows:[],idx:new Map(),hot:new Map(),best:[],H:'Home',A:'Away',key:null,timer:null};
+const cap=s=>s.replace(/\b[a-z]/g,c=>c.toUpperCase());
+const K=(m,s)=>m+'|'+s;const P=(m,s)=>PV.idx.get(K(m,s));
+const ln=x=>(+x).toString();
+function mname(k){const {H,A}=PV;return MT[k]||{home_total_goals:H+' Goals',away_total_goals:A+' Goals',home_exact_goals:H+' Exact Goals',
+ away_exact_goals:A+' Exact Goals',home_corners:H+' Corners',away_corners:A+' Corners'}[k]||cap(k.replace(/_/g,' '))}
+function slab(r){const {H,A}=PV,s=r.selection;
+ const w={home:H,away:A,draw:'Draw',tie:'Tie',no_goal:'No Goal',yes:'Yes',no:'No',home_or_draw:H+' or Draw',draw_or_away:'Draw or '+A,home_or_away:H+' or '+A,'no goalscorer':'No Goalscorer','own goal':'Own Goal'};
+ if(w[s])return w[s];let m;
+ if((m=s.match(/^(home|away) ([+-]?[\d.]+)$/)))return (m[1]=='home'?H:A)+' '+(+m[2]>0?'+':'')+ln(m[2]);
+ if((m=s.match(/^(over|under) ([\d.]+)$/)))return cap(m[1])+' '+m[2];
+ if((m=s.match(/^(home|draw|away)\/(home|draw|away)$/)))return w[m[1]]+' / '+w[m[2]];
+ if((m=s.match(/^other (home|draw|away)/)))return m[1]=='draw'?'Other Draw':'Other '+w[m[1]]+' Win';
+ return s}
+const sub=r=>[r.push>5e-4?'push '+pct(r.push):'',r.half_win>5e-4?'½ win '+pct(r.half_win):'',r.half_loss>5e-4?'½ loss '+pct(r.half_loss):''].filter(Boolean).join(' · ');
+function cell(r){if(!r)return '<td class="n mute">–</td>';const b=PV.hot.get(K(r.market,r.selection)),x=sub(r);
+ return `<td class="n${b?' hot':''}">${pct(r.p)}${x?`<small>${x}</small>`:''}${b?`<small class="badge">★ ${b.rank==1?'most profitable':'value'} ${b.odds.toFixed(2)} at ${esc(b.book)} (${ev(b)})</small>`:''}</td>`}
+const ev=b=>(b.expected_return>=0?'+':'')+(100*b.expected_return).toFixed(1)+'%';
+function pickLine(b){return `${esc(mname(b.market))}: ${esc(slab(b))}`}
+function tbl(head,rows){return `<div class="scroll"><table class="mkt"><thead><tr>${head.map((h,i)=>`<th scope="col"${i?' class="n"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
+function across(m,sels){const rs=sels.map(s=>P(m,s));if(!rs.some(Boolean))return '';
+ return `<div class="scroll"><table class="mkt"><thead><tr>${sels.map(s=>`<th scope="col" class="n">${esc(slab({selection:s}))}</th>`).join('')}</tr></thead><tbody><tr>${rs.map(cell).join('')}</tr></tbody></table></div>`}
+function ou(m,title){const rs=PV.rows.filter(r=>r.market==m&&r.side=='over');if(!rs.length)return '';
+ return (title?`<p class="mute">${esc(title)}</p>`:'')+tbl(['Line','Over','Under'],rs.map(o=>`<tr><th scope="row">${ln(o.line)}</th>${cell(o)}${cell(P(m,'under '+o.selection.split(' ')[1]))}</tr>`))}
+function spreadTbl(){const hs=PV.rows.filter(r=>r.market=='spread'&&r.side=='home');if(!hs.length)return '';
+ const away=L=>PV.rows.find(r=>r.market=='spread'&&r.side=='away'&&Math.abs(r.line+L)<1e-9);
+ return tbl([PV.H,'',PV.A,''],hs.map(h=>{const a=away(h.line);return `<tr><th scope="row">${slab(h)}</th>${cell(h)}<th scope="row" class="n">${a?slab(a):''}</th>${cell(a)}</tr>`}))}
+function exact(m){const rs=PV.rows.filter(r=>r.market==m);return rs.length?tbl(['Goals','Chance'],rs.map(r=>`<tr><th scope="row">${esc(r.selection)}</th>${cell(r)}</tr>`)):''}
+function csGrid(){if(!P('correct_score','0-0'))return '';const n=[0,1,2,3,4,5];
+ return `<p class="mute">Rows: ${esc(PV.H)} goals. Columns: ${esc(PV.A)} goals.</p>`+tbl(['',...n.map(String)],n.map(i=>`<tr><th scope="row">${i}</th>${n.map(j=>cell(P('correct_score',i+'-'+j))).join('')}</tr>`))
+  +across('correct_score',['other home win','other draw','other away win'])}
+function htft(){if(!P('half_time_full_time','home/home'))return '';const s=['home','draw','away'];
+ return `<p class="mute">Rows: half time. Columns: full time.</p>`+tbl(['Half Time \\ Full Time',...s.map(x=>slab({selection:x}))],s.map(a=>`<tr><th scope="row">${esc(slab({selection:a}))}</th>${s.map(b=>cell(P('half_time_full_time',a+'/'+b))).join('')}</tr>`))}
+function players(){const by=new Map();
+ for(const r of PV.rows){if(!PLAYER_MK.some(([m])=>m==r.market)||!r.player_id)continue;
+  const k=r.player_id;if(!by.has(k))by.set(k,{name:r.selection.replace(/ \(\d+\)$/,''),side:r.side,m:{}});by.get(k).m[r.market]=r}
+ if(!by.size)return '<p class="empty">No player probabilities for this match: they need play-by-play history or a published line-up.</p>';
+ const ps=[...by.values()].sort((a,b)=>(b.m.anytime_scorer?.p||0)-(a.m.anytime_scorer?.p||0));
+ const cols=PLAYER_MK.filter(([m])=>ps.some(p=>p.m[m]));
+ const extra=['no goalscorer','own goal'].map(s=>P('first_scorer',s)).filter(Boolean);
+ return tbl(['Player','Team',...cols.map(c=>c[1])],ps.map(p=>`<tr><th scope="row">${esc(p.name)}</th><td class="mute">${esc(p.side=='home'?PV.H:PV.A)}</td>${cols.map(([m])=>cell(p.m[m])).join('')}</tr>`))
+  +(extra.length?`<p class="mute">${extra.map(r=>`${r.selection=='own goal'?'First goal is an own goal':'No goal at all'}: ${pct(r.p)}`).join(' · ')}</p>`:'')}
+const has=(...ms)=>ms.some(m=>PV.rows.some(r=>r.market==m));
+function groups(){const {H,A}=PV;const ko=PV.rows.filter(r=>r.market=='winner').length==2;
+ return [
+  {id:'result',name:'Match Result (90 Min + Stoppage)',show:has('game_result'),html:()=>across('game_result',['home','draw','away'])},
+  {id:'advance',name:'To Advance (Incl. Extra Time & Penalties)',show:ko,html:()=>across('winner',['home','away'])},
+  {id:'dc',name:'Double Chance',show:has('double_chance'),html:()=>across('double_chance',['home_or_draw','draw_or_away','home_or_away'])},
+  {id:'dnb',name:'Draw No Bet (Push If Tied)',show:has('winner_push_if_tied'),html:()=>across('winner_push_if_tied',['home','away'])},
+  {id:'up2',name:'2 Up (Paid If a Side Leads by Two)',show:has('result_2_up'),html:()=>'<p class="mute">Pays a side that goes two goals ahead at any point; otherwise settled on the result. Both sides can win in one match.</p>'+across('result_2_up',['home','draw','away'])},
+  {id:'spread',name:'Spread (Asian Handicap)',show:has('spread'),html:spreadTbl},
+  {id:'total',name:'Total Goals (Over / Under)',show:has('total'),html:()=>ou('total')},
+  {id:'exact',name:'Exact Total Goals',show:has('total_goals'),html:()=>`<div class="cols"><div>${exact('total_goals')}</div><div>${exact('total_goals_band')}</div></div>`},
+  {id:'team',name:'Team Goals',show:has('home_total_goals'),html:()=>`<div class="cols"><div><h3>${esc(H)}</h3>${ou('home_total_goals')}${exact('home_exact_goals')}</div><div><h3>${esc(A)}</h3>${ou('away_total_goals')}${exact('away_exact_goals')}</div></div>`},
+  {id:'btts',name:'Both Teams to Score',show:has('btts'),html:()=>across('btts',['yes','no'])},
+  {id:'first',name:'First Team to Score',show:has('first_team_to_score'),html:()=>across('first_team_to_score',['home','no_goal','away'])},
+  {id:'ht',name:'Half Time Result',show:has('half_time_result'),html:()=>across('half_time_result',['home','draw','away'])},
+  {id:'htft',name:'Half Time / Full Time',show:has('half_time_full_time'),html:htft},
+  {id:'cs',name:'Correct Score',show:has('correct_score'),html:csGrid},
+  {id:'corners',name:'Corners',show:has('total_corners'),html:()=>`<h3>Total Corners</h3>${ou('total_corners')}<div class="cols"><div><h3>${esc(H)} Corners</h3>${ou('home_corners')}</div><div><h3>${esc(A)} Corners</h3>${ou('away_corners')}</div></div><h3>Most Corners</h3>${across('most_corners',['home','tie','away'])}`},
+  {id:'players',name:'Goalscorers & Assists',show:has(...PLAYER_MK.map(x=>x[0])),html:players}].filter(g=>g.show)}
+function bestBox(){if(!PV.best.length)return '';const top=PV.best[0];
+ return `<div class="bb" id="g-best"><h3>★ Most profitable bet for this game</h3>`
+  +`<p style="font-size:16px;margin:4px 0"><b>${pickLine(top)}</b> at <b>${top.odds.toFixed(2)}</b> (${esc(top.book)}): our probability ${pct(top.p)}, expected return <b class="${top.value?'badge':''}">${ev(top)}</b> per unit${top.value?'':' <span class="mute">(no bet here clears +3%: this is the least bad price, not a value bet)</span>'}</p>`
+  +(PV.best.length>1?'<p class="mute">Other bets at +3% or better:</p>'+tbl(['Bet','Our Probability','Best Price','Expected Return'],PV.best.slice(1).map(b=>
+  `<tr><th scope="row">${pickLine(b)}</th><td class="n">${pct(b.p)}</td><td class="n">${b.odds.toFixed(2)} <span class="mute">${esc(b.book)}</span></td><td class="n">${ev(b)}</td></tr>`)):'')
+  +`<p class="mute">${basisNote()}</p></div>`}
+let RECORD=null;
+const BASIS_NOTE_BASE='Expected return = what a 1-unit stake makes on average at that price if our probabilities are right. The most profitable bet is picked before kickoff from DraftKings and Bet 365 prices; only +3% or more counts as value. '+
+ 'Match result, double chance, draw no bet, goal totals and spread are anchored to the de-vigged market, so an edge there is a gap between bookmakers. '+
+ 'Goalscorer (only once line-ups are out), corner and team-goal edges rest on our model and are not yet proven against prices. ';
+const recTxt=(r,what)=>r&&r.settled?`${what}: ${r.settled} settled, ${r.profit_units>=0?'+':''}${r.profit_units} units (${(100*r.roi).toFixed(1)}% per bet)`:`${what}: none settled yet`;
+const basisNote=()=>BASIS_NOTE_BASE+'Track record, settled automatically after full time. '+recTxt(RECORD?.top_pick_per_game,'Top pick per game')+'; '+recTxt(RECORD?.value_bets,'+3% value bets')+'.';
+function renderProbs(){const gs=groups();const pick=$('#pJump').value;
+ $('#pJump').innerHTML=`<option value="">All Markets</option>`+(PV.best.length?`<option value="best">★ Most Profitable Bet</option>`:'')+gs.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
+ if([...$('#pJump').options].some(o=>o.value==pick))$('#pJump').value=pick;
+ const v=$('#pJump').value;
+ $('#pBody').innerHTML=(!v||v=='best'?bestBox():'')+(v=='best'?'':gs.filter(g=>!v||g.id==v).map(g=>`<section class="grp" id="g-${g.id}"><h3>${esc(g.name)}</h3>${g.html()}</section>`).join(''))
+  ||'<div class="empty">No probabilities stored for this match yet.</div>'}
+$('#pJump').onchange=renderProbs;
+$('#pClose').onclick=()=>$('#probs').close();
+$('#probs').addEventListener('close',()=>{clearInterval(PV.timer);PV.timer=null;PV.key=null});
+$('#probs').addEventListener('click',e=>{if(e.target.id=='probs')$('#probs').close()});
+function setRows(rows,best){PV.rows=rows||[];PV.idx=new Map(PV.rows.map(r=>[K(r.market,r.selection),r]));PV.best=best||[];PV.hot=new Map(PV.best.map(b=>[K(b.market,b.selection),b]))}
+async function loadProbs(key){const [rows,best]=await Promise.all([j('/v1/market_probs?match_key='+key+'&order_by=ord&limit=5000'),
+ j('/v1/best_bets?match_key='+key+'&order_by=rank').catch(()=>[])]);if(PV.key!==key)return;
+ const r=rows[0];setRows(rows,r?.phase=='live'?[]:best);
+ if(r){PV.H=r.home_team;PV.A=r.away_team;$('#pTitle').textContent=`${r.home_team} v ${r.away_team}`;
+  $('#pSub').textContent=[(r.competition||'').toUpperCase(),r.phase=='live'?`in play, ${r.score} at ${Math.round(r.minute)}'`:new Date(r.date_start).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),
+   `${(r.n_sims||0).toLocaleString()} simulations`,`${rows.length.toLocaleString()} probabilities`,`updated ${new Date(r.issued_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`].filter(Boolean).join(' · ')}
+ renderProbs();
+ if(r?.phase=='live'&&!PV.timer)PV.timer=setInterval(()=>PV.key&&loadProbs(PV.key).catch(()=>{}),15000)}
+function openProbs(key,title){PV.key=key;clearInterval(PV.timer);PV.timer=null;$('#pJump').value='';setRows([],[]);
+ $('#pTitle').textContent=title||'Probabilities';$('#pSub').textContent='';$('#pBody').innerHTML='<div class="empty">Loading…</div>';
+ if(!$('#probs').open)$('#probs').showModal();loadProbs(key).catch(()=>{$('#pBody').innerHTML='<div class="empty">Could not load the probabilities.</div>'})}
+function openSim(s){PV.key=null;clearInterval(PV.timer);PV.timer=null;$('#pJump').value='';PV.H=s.home.name;PV.A=s.away.name;setRows(s.markets,[]);
+ $('#pTitle').textContent=`${s.home.name} v ${s.away.name}`;$('#pSub').textContent=`your simulation · ${s.n_sims.toLocaleString()} runs · ${s.markets.length.toLocaleString()} probabilities`;
+ renderProbs();if(!$('#probs').open)$('#probs').showModal()}
+function cardKeys(sel,fn){document.querySelectorAll(sel).forEach(c=>{c.tabIndex=0;c.setAttribute('role','button');c.onclick=()=>fn(c);c.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();fn(c)}}})}
+let TOPS={};
+async function loadBest(){const now=new Date().toISOString().slice(0,16);
+ const bs=await j('/v1/best_bets?rank=1&date_start>='+now+'&order_by=-expected_return&limit=100');
+ TOPS=Object.fromEntries(bs.map(b=>[b.match_key,b]));
+ document.querySelectorAll('#fcards .card').forEach(c=>{const b=TOPS[c.dataset.mk],el=c.querySelector('.tp');if(el&&b){PV.H=b.home_team;PV.A=b.away_team;el.className='tp'+(b.value?' hot':'');
+  el.innerHTML=`★ Most profitable: ${pickLine(b)} · ${b.odds.toFixed(2)} ${esc(b.book)} · <b>${ev(b)}</b>`}});
+ if(!bs.length){$('#best').innerHTML='<div class="empty">No bookmaker prices yet for the upcoming matches (checked every 10 minutes for the next 8 days).</div>';return}
+ $('#best').innerHTML=`<div class="scroll"><table class="mkt"><thead><tr><th scope="col">Match</th><th scope="col">Bet</th><th scope="col" class="n">Our Probability</th><th scope="col" class="n">Best Price</th><th scope="col" class="n">Expected Return</th></tr></thead><tbody>`+
+  bs.map(b=>{PV.H=b.home_team;PV.A=b.away_team;return `<tr class="vrow${b.value?' hot':''}" data-mk="${b.match_key}" title="Show every probability for this match"><td>${esc(b.home_team)} v ${esc(b.away_team)}<small>${new Date(b.date_start).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</small></td><th scope="row">${esc(mname(b.market))}: ${esc(slab(b))}</th><td class="n">${pct(b.p)}</td><td class="n">${b.odds.toFixed(2)} <span class="mute">${esc(b.book)}</span></td><td class="n${b.value?' badge':''}">${ev(b)}</td></tr>`}).join('')+
+  `</tbody></table></div><p class="mute">${basisNote()}</p>`;
+ cardKeys('#best .vrow',c=>openProbs(+c.dataset.mk))}
+async function loadForecasts(){
+ const now=new Date().toISOString().slice(0,16);
+ const ps=await j('/v1/predictions?phase=pre&date_start>='+now+'&order_by=date_start&limit=12');
+ if(ps.length)$('#fcards').innerHTML=ps.map(p=>`<div class="card" data-mk="${p.match_key}" aria-label="Show every probability for ${esc(p.home_team)} v ${esc(p.away_team)}"><div class="row mute"><span>${esc((p.competition||'').toUpperCase())}</span><span>${new Date(p.date_start).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</span></div>
+  <div class="row"><span>${esc(p.home_team)}</span><span class="mute">xG ${p.xg_home}</span></div><div class="row"><span>${esc(p.away_team)}</span><span class="mute">xG ${p.xg_away}</span></div>
+  ${bar(p.p_home,p.p_draw,p.p_away)}<div class="mute">likeliest ${esc(p.top_score)} · ${p.market_home!=null?`market ${pct(p.market_home)} / ${pct(p.market_draw)} / ${pct(p.market_away)}`:'no market price'}</div><div class="tp mute"></div></div>`).join('');
+ cardKeys("#fcards .card",c=>openProbs(+c.dataset.mk));
+ const m=await j("/v1/model");RECORD=m.best_bets_record||null;safe(loadBest)();const bt=(m.backtest||[]).find(b=>b.scope=='epl');
+ $('#modelMeta').textContent=m.fit?`ratings for ${m.fit.teams} clubs from ${m.fit.matches.toLocaleString()} matches, fitted through ${m.fit.as_of}`+(bt&&bt.model_rps?` · EPL backtest ${(bt.period||'').replace(/^\[|\)$/g,'').replace(',',' to ')}: RPS model ${(+(bt.pinnacle_close_rps?bt.model_vs_pinnacle_rps:bt.model_rps)).toFixed(4)} vs closing odds ${(+(bt.pinnacle_close_rps||bt.market_close_rps)).toFixed(4)}`+(bt.pinnacle_close_rps?' (Pinnacle)':'')+' (lower is better; the forecast uses the odds when they exist)':''):'';
+}
+$('#simf').onsubmit=async e=>{e.preventDefault();$('#simOut').innerHTML='<div class="empty">Simulating…</div>';
+ try{const q=new URLSearchParams({home:$('#simH').value,away:$('#simA').value,n:$('#simN').value,neutral:$('#simNeutral').checked,knockout:$('#simKO').checked});
+  const r=await fetch(withKey('/v1/simulate?'+q),{headers:KEY?{'X-API-Key':KEY}:{}});const s=await r.json();
+  if(!r.ok){$('#simOut').innerHTML=`<div class="empty">${esc(s.detail||'error')}</div>`;return}
+  const p=s.probabilities;
+  $('#simOut').innerHTML=`<div class="row"><b>${esc(s.home.name)} v ${esc(s.away.name)}</b><span class="mute">${s.n_sims.toLocaleString()} simulations · ${esc(s.venue)} · ±${(196*s.mc_standard_error).toFixed(1)} pts</span></div>${bar(p.home_win,p.draw,p.away_win)}
+  <div class="kv"><div><span class="mute">expected goals</span><b>${s.expected_goals.home.toFixed(2)} – ${s.expected_goals.away.toFixed(2)}</b></div>
+  <div><span class="mute">over 2.5 goals</span><b>${pct(s.totals.over_2_5)}</b></div><div><span class="mute">both score</span><b>${pct(s.btts)}</b></div>
+  ${s.knockout?`<div><span class="mute">to advance</span><b>${pct(s.knockout.home_advance)} / ${pct(s.knockout.away_advance)}</b></div>`:''}
+  ${s.scorelines.slice(0,6).map(x=>`<div><span class="mute">score ${x.score}</span><b>${pct(x.p)}</b></div>`).join('')}</div>`+(s.markets?.length?`<p><button type="button" id="simAll">Show all ${s.markets.length.toLocaleString()} probabilities</button></p>`:'');
+  if(s.markets?.length){$('#simAll').onclick=()=>openSim(s);openSim(s)}}
+ catch(err){$('#simOut').innerHTML='<div class="empty">Simulation failed.</div>'}};
+async function loadShots(){
+  if(!sel)return;const [m]=await j('/v1/matches?match_key='+sel);const shots=await j('/v1/shots?match_key='+sel);
+  $('#pitchTitle').textContent=`${m.home_team_name} ${m.home_score??''}–${m.away_score??''} ${m.away_team_name}`;
+  $('#pitchMeta').textContent=`${shots.length} shots`;
+  let out=pitch();
+  for(const s of shots){const home=s.team_id==m.home_team_id;const x=(home?s.x:100-s.x)*1.05,y=(home?s.y:100-s.y)*.68;
+   if(s.x==null)continue;const r=1+Math.sqrt(s.xg||0.02)*4;const col=home?'var(--home)':'var(--away)';const goal=s.type=='Goal';
+   out+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="${col}" fill-opacity="${goal?.95:.55}" stroke="${goal?'#fff':'none'}" stroke-width=".5"><title>${esc(s.clock_display)} ${esc(s.short_text||s.type)} · xG ${s.xg??'?'}${s.xgot!=null?' · xGOT '+s.xgot:''}</title></circle>`}
+  $('#pitch').innerHTML=out;
+}
+function tick(topic,d){const t=$('#ticker');const el=document.createElement('div');el.className='ev '+topic;
+ let txt='';if(topic=='plays')txt=`${d.clock_display||''} ${d.short_text||d.type}${d.x!=null?` <span class="mute">(${d.x}, ${d.y})</span>`:''}`;
+ else if(topic=='shots')txt=`🎯 ${d.clock_display} ${d.short_text||d.type} · xG ${d.xg??'?'}`;
+ else if(topic=='key_events')txt=`⚑ ${d.clock_display||''} ${d.text||d.type}`;
+ else if(topic=='matches')txt=`⏱ ${d.home_team_name} ${d.home_score}–${d.away_score} ${d.away_team_name} · ${d.clock_display||d.status_detail}`;
+ else if(topic=='weather')txt=`☁ ${d.weather} ${d.temperature_c}°C wind ${d.wind_speed_kmh} km/h`;
+ else if(topic=='commentary')txt=`💬 ${d.clock_display||''} ${d.text}`;
+ else if(topic=='predictions')txt=`📈 ${d.home_team} ${pct(d.p_home)} · draw ${pct(d.p_draw)} · ${d.away_team} ${pct(d.p_away)}${d.minute!=null?` (${Math.round(d.minute)}')`:''}`;
+ else txt=`${topic}: ${d.player_name||d.team_id||''} ${d.stat} = ${d.value_text}`;
+ el.innerHTML=esc(txt).replace(/&lt;span class=&quot;mute&quot;&gt;(.*?)&lt;\/span&gt;/,'<span class="mute">$1</span>');t.prepend(el);while(t.children.length>200)t.lastChild.remove();
+ if(topic=='shots'&&d.match_key==sel)loadShots();if(topic=='matches')loadMatches();}
+function stream(){if(es)es.close();es=new EventSource(withKey('/v1/stream?topic=plays,shots,key_events,matches,weather,commentary,predictions&replay=40'));
+ ['plays','shots','key_events','matches','weather','commentary','predictions'].forEach(tp=>es.addEventListener(tp,e=>tick(tp,JSON.parse(e.data))));}
+async function catalogue(){const c=await j('/v1');$('#cat tbody').innerHTML=c.map(t=>`<tr><td><a href="${t.endpoint}?limit=20"><code>${t.endpoint}</code></a></td><td>${t.rows.toLocaleString()}</td><td>${t.columns}</td><td>${esc(t.description)}</td></tr>`).join('')}
+const safe=f=>()=>f().catch(e=>{if(!(e instanceof NeedKey))console.warn(e)});
+let timers=[];
+async function boot(){timers.forEach(clearInterval);
+ try{await loadMatches();await catalogue();stream();safe(loadForecasts)();
+  timers=[setInterval(safe(loadMatches),15000),setInterval(safe(catalogue),60000),setInterval(safe(loadForecasts),120000)]}catch(e){if(!(e instanceof NeedKey))console.warn(e)}}
+boot();
+</script>
+</body>
+</html>
