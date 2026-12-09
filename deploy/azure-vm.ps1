@@ -8,7 +8,7 @@
   the network file shares those services mount for persistence break SQLite locking. One VM with a
   managed disk keeps the database on local storage and the ingester running 24/7.
 
-  Creates: resource group, Ubuntu 24.04 VM (default Standard_B2s), Standard SSD OS disk, public IP
+  Creates: resource group, Ubuntu 24.04 VM (default Standard_B1ms, 32 GB; about $21 a month), Standard SSD OS disk, public IP
   with DNS label, NSG (80/443 open; SSH limited to the public IP of the machine running this script).
 
 .EXAMPLE
@@ -19,7 +19,8 @@ param(
     [Parameter(Mandatory)][string]$DnsLabel,
     [string]$ResourceGroup = "rg-openpitch",
     [string]$Location = "eastus",
-    [string]$VmSize = "Standard_B2s",
+    [string]$VmSize = "Standard_B1ms",          # 1 vCPU, 2 GB: the server peaks at ~0.9 GB
+    [int]$DiskGb = 32,
     [ValidateSet("keys", "open")][string]$Auth = "keys",
     [string]$VmName = "openpitch-vm"
 )
@@ -33,7 +34,7 @@ az group create -n $ResourceGroup -l $Location -o none
 az vm create -g $ResourceGroup -n $VmName --image Ubuntu2404 --size $VmSize `
     --admin-username openpitch --generate-ssh-keys `
     --public-ip-address-dns-name $DnsLabel --public-ip-sku Standard `
-    --os-disk-size-gb 64 --storage-sku StandardSSD_LRS `
+    --os-disk-size-gb $DiskGb --storage-sku StandardSSD_LRS `
     --custom-data "$PSScriptRoot/cloud-init.yaml" --nsg-rule SSH -o none
 
 $myIp = (Invoke-RestMethod -Uri "https://api.ipify.org")
