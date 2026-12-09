@@ -12,6 +12,7 @@ the record compares how often they won with the probability we gave them.
 from __future__ import annotations
 
 import logging
+import math
 import time
 from datetime import date, timedelta
 
@@ -117,6 +118,29 @@ def best_pick(markets: list[dict], league: str) -> dict | None:
     return max(cands, key=lambda c: (c["lift"], c["p"])) if cands else None
 
 
+def best_value(markets: list[dict], prices: list[dict]) -> dict | None:
+    """The priced bet with the most expected profit per unit of risk: (p * price - 1) / (price * sqrt(p (1 - p))),
+    i.e. expected return divided by the standard deviation of one bet's return, at the best price on offer.
+    Prices come from the books and are never stored or shown; p is our probability."""
+    probs = {_key(r["market"], r["selection"]): float(r["p"]) for r in markets or [] if r.get("p") is not None}
+    best: dict = {}
+    for q in prices or []:
+        k = _key(q["market"], q["selection"])
+        if k not in best or q["price"] > best[k]["price"]:
+            best[k] = q
+    cands = []
+    for k, q in best.items():
+        p = probs.get(k)
+        if p is None or not 0.02 < p < 0.98:
+            continue
+        o = q["price"]
+        ev = p * o - 1
+        cands.append({"value_market": k[0], "value_selection": k[1], "value_line": q.get("line"),
+                      "value_p": round(p, 4), "value_ev": round(ev, 4),
+                      "value_ratio": round(ev / (o * math.sqrt(p * (1 - p))), 4), "value_priced": len(best)})
+    return max(cands, key=lambda c: c["value_ratio"]) if cands else None
+
+
 def settle() -> dict:
     """Settle every pick whose match has finished in regulation time; returns the running record."""
     rows = db.query("SELECT t.*, m.home_score h, m.away_score a, m.period FROM top_picks t JOIN matches m USING (match_key) "
@@ -125,10 +149,19 @@ def settle() -> dict:
     for t in rows:
         if (t.get("period") or 2) > 2:              # extra time: the 90-minute score is not on the match row
             continue
-        w = won(t["market"], t["selection"], int(t["h"]), int(t["a"]))
+        h, a = int(t["h"]), int(t["a"])
+        row = {"match_key": t["match_key"], "final_score": f"{h}-{a}", "settled_at": db.now_iso()}
+        w = won(t["market"], t["selection"], h, a) if t.get("market") else None
         if w is not None:
-            done.append({"match_key": t["match_key"], "hit": int(bool(w)), "final_score": f"{t['h']}-{t['a']}",
-                         "settled_at": db.now_iso()})
+            row["hit"] = int(bool(w))
+        if t.get("value_market") and t.get("value_p"):
+            vw = won(t["value_market"], t["value_selection"], h, a)
+            if vw is not None:
+                # profit per unit staked at the price the pick was made at: price = (1 + ev) / p
+                row["value_hit"] = int(bool(vw))
+                row["value_profit"] = round((1 + t["value_ev"]) / t["value_p"] - 1, 4) if vw else -1.0
+        if len(row) > 3:
+            done.append(row)
     if done:
         db.upsert("top_picks", done)
     return record()
@@ -138,5 +171,11 @@ def record(conn=None) -> dict:
     r = db.query("SELECT COUNT(*) n, SUM(hit) hits, AVG(p) avg_p, MIN(issued_at) since FROM top_picks "
                  "WHERE hit IS NOT NULL", (), conn)[0]
     n = r["n"] or 0
+    v = db.query("SELECT COUNT(*) n, SUM(value_hit) hits, SUM(value_profit) profit FROM top_picks "
+                 "WHERE value_hit IS NOT NULL", (), conn)[0]
+    vn = v["n"] or 0
     return {"settled": n, "won": int(r["hits"] or 0), "win_rate": round((r["hits"] or 0) / n, 4) if n else None,
-            "average_probability": round(r["avg_p"], 4) if n else None, "since": r["since"]}
+            "average_probability": round(r["avg_p"], 4) if n else None, "since": r["since"],
+            "profit_to_risk": {"settled": vn, "won": int(v["hits"] or 0),
+                               "profit_units": round(v["profit"] or 0, 2) if vn else None,
+                               "return_per_bet": round((v["profit"] or 0) / vn, 4) if vn else None}}

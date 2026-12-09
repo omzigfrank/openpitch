@@ -294,13 +294,17 @@ class Engine:
             bus.publish("market_probs", rows)
 
     def _store_pick(self, m: dict, res: dict, slug: str):
-        """The game's best bet, chosen from our probabilities alone (picks.py). The last pre-kickoff pick stays."""
-        pick = picks.best_pick(res.get("markets") or [], slug)
-        if not pick:
+        """The game's best bet from our probabilities (picks.best_pick) and its best profit-to-risk bet against the
+        books' prices (picks.best_value; prices are not stored). The last pre-kickoff picks stay."""
+        markets = res.get("markets") or []
+        pick = picks.best_pick(markets, slug)
+        val = picks.best_value(markets, history.prices_for(m["match_key"]))
+        if not pick and not val:
             return
         row = {"match_key": m["match_key"], "date_start": m.get("date_start"), "competition": m.get("competition"),
-               "home_team": res["home"]["name"], "away_team": res["away"]["name"], "issued_at": db.now_iso(), **pick}
-        db.upsert("top_picks", [row], merge=False)
+               "home_team": res["home"]["name"], "away_team": res["away"]["name"], "issued_at": db.now_iso(),
+               **(pick or {}), **(val or {})}
+        db.upsert("top_picks", [row])
         bus.publish("top_picks", [row])
 
     async def model_tick(self):

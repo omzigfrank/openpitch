@@ -183,3 +183,42 @@ def test_score_corrections_file_is_well_formed():
         int(r["match_key"])
         if r["note"] in {"corrected", "awarded"}:
             assert int(r["home_goals"]) >= 0 and int(r["away_goals"]) >= 0
+
+
+def test_book_prices_map_to_our_markets():
+    from openpitch import history
+    items = [
+        {"provider": {"id": "100", "name": "DraftKings"},
+         "homeTeamOdds": {"current": {"moneyLine": {"decimal": 5.0}, "pointSpread": {"american": "+0.5"}, "spread": {"decimal": 2.2}}},
+         "awayTeamOdds": {"current": {"moneyLine": {"decimal": 1.64}, "pointSpread": {"american": "-0.5"}, "spread": {"decimal": 1.58}}},
+         "current": {"draw": {"decimal": 4.2}, "total": {"american": "2.5"}, "over": {"decimal": 1.66}, "under": {"decimal": 2.2}}},
+        {"provider": {"id": "2000", "name": "Bet 365"},
+         "bettingOdds": {"teamOdds": {"preMatchFullTimeResultHome": {"value": "4/1"}, "preMatchDoubleChanceDrawOrAway": {"value": "1/6"},
+                                      "preMatchOverUnderHandicap": {"value": "2.75"}, "preMatchGoalLineOver": {"value": "7/8"}}}},
+        {"provider": {"id": "59", "name": "ESPN BET - Live Odds"}, "current": {"draw": {"decimal": 9.0}}},
+    ]
+    got = {(q["book"], q["market"], q["selection"]): q["price"] for q in history.parse_prices(items)}
+    assert got[("DraftKings", "game_result", "home")] == 5.0
+    assert got[("DraftKings", "spread", "away -0.5")] == 1.58
+    assert got[("DraftKings", "total", "under 2.5")] == 2.2
+    assert got[("Bet 365", "game_result", "home")] == 5.0
+    assert abs(got[("Bet 365", "double_chance", "draw_or_away")] - 1.167) < 1e-3
+    assert not any(k[2].startswith("over 2.75") for k in got)        # quarter lines split stakes: skipped
+    assert not any(k[0].startswith("ESPN BET") for k in got)          # in-play feed: skipped
+
+
+def test_profit_to_risk_prefers_return_per_unit_of_risk():
+    import math
+    from openpitch import picks
+    markets = [{"market": "game_result", "selection": "home", "p": 0.5},
+               {"market": "game_result", "selection": "away", "p": 0.1},
+               {"market": "double_chance", "selection": "home_or_draw", "p": 0.9}]
+    prices = [{"market": "game_result", "selection": "home", "line": None, "price": 2.1, "book": "A"},
+              {"market": "game_result", "selection": "home", "line": None, "price": 2.04, "book": "B"},
+              {"market": "game_result", "selection": "away", "line": None, "price": 11.0, "book": "A"},
+              {"market": "double_chance", "selection": "home_or_draw", "line": None, "price": 1.1, "book": "A"}]
+    v = picks.best_value(markets, prices)
+    # home: ev +5% over sd 1.05; away: ev +10% but sd 3.3; double chance: ev -1%
+    assert (v["value_market"], v["value_selection"]) == ("game_result", "home")
+    assert abs(v["value_ev"] - 0.05) < 1e-9
+    assert abs(v["value_ratio"] - 0.05 / (2.1 * math.sqrt(0.25))) < 1e-4

@@ -78,7 +78,10 @@ TABLES: dict[str, tuple[list[str], list[list[str]], str]] = {
                   "Each upcoming match's best bet, from our probabilities alone (no bookmaker prices): among outcomes "
                   "more likely than not, the one whose probability (p) stands furthest above how often it happens in an "
                   "average game of the league over the last four seasons (base_rate; lift = p - base_rate). Settled "
-                  "after full time: hit = 1 if it won."),
+                  "after full time: hit = 1 if it won. value_*: the bet with the most expected profit per unit of risk against "
+                  "the best bookmaker price on offer (value_ev = expected return per unit staked, value_ratio = value_ev "
+                  "divided by the standard deviation of one bet's return; prices are used but not stored), settled to "
+                  "value_hit and value_profit (units)."),
     "backtest": (["run_id", "scope"], [["run_id"]],
                  "Walk-forward out-of-sample scores (RPS, log loss, Brier) for the model, the betting market and the blend."),
     "model_params": (["name"], [], "Fitted / tuned model hyperparameters."),
@@ -143,7 +146,9 @@ REQUIRED: dict[str, dict[str, str]] = {
     "top_picks": {"market": "TEXT", "selection": "TEXT", "line": "REAL", "p": "REAL", "base_rate": "REAL",
                   "lift": "REAL", "base_games": "INTEGER", "league": "TEXT", "date_start": "TEXT", "competition": "TEXT",
                   "home_team": "TEXT", "away_team": "TEXT", "issued_at": "TEXT", "hit": "INTEGER",
-                  "final_score": "TEXT", "settled_at": "TEXT"},
+                  "final_score": "TEXT", "settled_at": "TEXT", "value_market": "TEXT", "value_selection": "TEXT",
+                  "value_line": "REAL", "value_p": "REAL", "value_ev": "REAL", "value_ratio": "REAL",
+                  "value_priced": "INTEGER", "value_hit": "INTEGER", "value_profit": "REAL"},
 }
 PK_TYPES = {"match_key": "INTEGER", "team_id": "INTEGER", "player_id": "INTEGER", "play_id": "INTEGER", "event_id": "INTEGER",
             "sequence": "INTEGER", "season": "INTEGER", "venue_id": "INTEGER", "element_id": "INTEGER", "event": "INTEGER"}

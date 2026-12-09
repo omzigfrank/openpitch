@@ -71,7 +71,7 @@ market, but the API does not serve them unless you set `OPENPITCH_PRICES=on` on 
 | (none) | `/v1/team_ratings`, `/v1/team_ratings_history` | Attack / defence rating of ~1,400 clubs on one cross-league scale, refitted as results land |
 | (none) | `/v1/predictions`, `/v1/predictions_history` | 20,000-run Monte Carlo forecast for every EPL / UCL match in the next 8 days, then in-play every 15 s |
 | (none) | `/v1/market_probs` | **Every betting market** for those matches (spread, totals, game result, winner, double chance, draw no bet, 2 up, correct score, half time / full time, team totals, BTTS, first team to score, corners, goalscorers, assists), about 580 probabilities per match, settled on the same 20,000 simulations, with push and half-stake outcomes |
-| (none) | `/v1/top_picks` | Each upcoming match's **best bet**, chosen from our probabilities alone (no prices): probability, how often it happens in a typical game of the league, the lift between them, and whether it won once the match ends |
+| (none) | `/v1/top_picks` | Each upcoming match's **best bet**, chosen from our probabilities alone (no prices): probability, how often it happens in a typical game of the league, the lift between them, and whether it won once the match ends; plus its best profit-to-risk bet (`value_*`) |
 | (none) | `/v1/simulate`, `/v1/simulate/table`, `/v1/model`, `/v1/backtest` | On-demand simulations, the season simulator, and the model's out-of-sample record against the betting market |
 
 `GET /v1` lists every endpoint with its current row count and field names. `GET /v1/status`
@@ -333,6 +333,30 @@ stars it in the match's probability view.
 (1 if it won) and the final score. `/v1/model` has the running `top_pick_record`: how many won,
 against the average probability we gave them. If the probabilities are right, the two match. No
 pick has settled yet.
+
+### Profit-to-risk bet
+
+The same row also carries each match's best **profit-to-risk** bet (`value_*` columns). For every
+outcome a bookmaker prices (match result, double chance, the main x.5 goals line and the ±0.5
+spread, from the pre-match books in ESPN's odds feed), the best price on offer is set against our
+probability:
+
+```
+expected return  ev    = p × price − 1                  (per unit staked)
+risk             sd    = price × √(p (1 − p))           (spread of one bet's result)
+profit-to-risk   ratio = ev / sd                        best = the largest ratio
+```
+
+It is a Sharpe-style ratio: it rewards expected profit and penalises the swing, so a +5% edge at
+evens beats a +10% edge on a 10/1 long shot. Prices are used in memory only: they are not stored
+and the API and page never show them. Above 0 means the bet is expected to make money at that
+price; expect most matches to sit slightly below 0, because books keep a margin and the forecasts
+lean on the market's prices. A positive number is not proof of an edge. After full time the pick
+gets `value_hit` and `value_profit` (units won or lost at the price it was picked at), and
+`/v1/model` keeps the running `profit_to_risk` record.
+
+Every table on the page sorts: click a column heading (numbers highest first, text A to Z; click
+again to reverse).
 
 ## Sources
 

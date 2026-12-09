@@ -15,6 +15,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import time
+from collections import OrderedDict
 from datetime import datetime, timezone
 
 from . import db, net
@@ -284,7 +286,103 @@ async def fetch_odds(match_key: int, slug: str) -> dict | None:
                               params={"limit": 100})
     if data is None:
         return None
-    return parse_odds(data.get("items") or [])
+    items = data.get("items") or []
+    _remember_prices(match_key, items)
+    return parse_odds(items)
+
+
+# ------------------------------------------------------------------ each book's prices (never served)
+# Kept in memory only, for the profit-to-risk pick (picks.best_value): the page and the API show no odds.
+_PRICES: "OrderedDict[int, tuple[float, list[dict]]]" = OrderedDict()
+_PRICES_MAX = 400
+B365_KEYS = {"preMatchFullTimeResultHome": ("game_result", "home"), "preMatchFullTimeResultDraw": ("game_result", "draw"),
+             "preMatchFullTimeResultAway": ("game_result", "away"),
+             "preMatchDoubleChanceHomeOrDraw": ("double_chance", "home_or_draw"),
+             "preMatchDoubleChanceDrawOrAway": ("double_chance", "draw_or_away"),
+             "preMatchDoubleChanceHomeOrAway": ("double_chance", "home_or_away")}
+
+
+def _frac(v) -> float | None:
+    """Fractional odds ("31/10", "EVS") as a decimal price."""
+    s = str(v or "").strip().lower()
+    if s in ("evs", "evens", "even"):
+        return 2.0
+    if "/" in s:
+        a, _, b = s.partition("/")
+        try:
+            return 1 + float(a) / float(b)
+        except (ValueError, ZeroDivisionError):
+            return None
+    x = to_num(s)
+    return x if x and x > 1 else None
+
+
+def _half(line) -> bool:
+    return line is not None and abs(abs(float(line)) % 1 - 0.5) < 1e-9          # x.5 lines never push
+
+
+def _dec(blk) -> float | None:
+    if isinstance(blk, dict):
+        return to_num(blk.get("decimal") or blk.get("value"))
+    return None
+
+
+def parse_prices(items: list[dict]) -> list[dict]:
+    """Every pre-match price in an ESPN odds feed, mapped to our markets: match result, double chance, and the
+    x.5 lines of total goals and spread. One row per book and selection."""
+    out = []
+    for it in items:
+        prov = it.get("provider") or {}
+        pid, name = str(prov.get("id") or ""), str(prov.get("name") or "")
+        if pid == "59" or "live" in name.lower():
+            continue
+        book = name or pid
+
+        def add(market, sel, line, price):
+            if price and 1.01 < price < 1000:
+                out.append({"market": market, "selection": sel, "line": line, "price": round(float(price), 3),
+                            "book": book})
+
+        team = (it.get("bettingOdds") or {}).get("teamOdds") or {}
+        if team:                       # Bet 365: only its explicitly pre-match keys
+            for key, (m, s) in B365_KEYS.items():
+                if key in team:
+                    add(m, s, None, _frac(team[key].get("value")))
+            gl = to_num((team.get("preMatchOverUnderHandicap") or {}).get("value"))
+            if _half(gl):
+                for side, key in (("over", "preMatchGoalLineOver"), ("under", "preMatchGoalLineUnder")):
+                    if key in team:
+                        add("total", f"{side} {gl:g}", gl, _frac(team[key].get("value")))
+            continue
+        if pid in LIVE_BOOK_IDS:
+            continue
+        cur = it.get("current") or {}
+        for side in ("home", "away"):
+            odds = it.get(f"{side}TeamOdds") or {}
+            c = odds.get("current") or {}
+            ml = _dec(c.get("moneyLine")) or _american(odds.get("moneyLine"))
+            add("game_result", side, None, ml)
+            ps = to_num((c.get("pointSpread") or {}).get("american"))
+            if _half(ps):
+                add("spread", f"{side} {ps:+g}", ps, _dec(c.get("spread")))
+        add("game_result", "draw", None, _dec(cur.get("draw")))
+        line = to_num((cur.get("total") or {}).get("american"))
+        if _half(line):
+            for side in ("over", "under"):
+                add("total", f"{side} {line:g}", line, _dec(cur.get(side)))
+    return out
+
+
+def _remember_prices(match_key: int, items: list[dict]) -> None:
+    _PRICES[match_key] = (time.time(), parse_prices(items))
+    _PRICES.move_to_end(match_key)
+    while len(_PRICES) > _PRICES_MAX:
+        _PRICES.popitem(last=False)
+
+
+def prices_for(match_key: int, max_age: float = 1800) -> list[dict]:
+    hit = _PRICES.get(match_key)
+    return hit[1] if hit and time.time() - hit[0] < max_age else []
 
 
 async def crawl_odds(leagues: list[str] | None = None, from_season: int = ODDS_FROM_SEASON, concurrency: int = 6,
