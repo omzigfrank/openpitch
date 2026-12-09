@@ -126,6 +126,8 @@ def result_row(slug: str, e: dict) -> dict | None:
     for k in ("corners", "fouls", "possession"):
         if row.get(f"home_{k}") == 0 and row.get(f"away_{k}") == 0:
             row[f"home_{k}"] = row[f"away_{k}"] = None
+    if 0 in (row.get("home_possession"), row.get("away_possession")):          # no side has 0%: "no data"
+        row["home_possession"] = row["away_possession"] = None
     return row
 
 

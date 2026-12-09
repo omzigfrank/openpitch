@@ -16,4 +16,4 @@ openpitch = "openpitch.cli:main"
 packages = ["openpitch", "openpitch.sources"]
 
 [tool.setuptools.package-data]
-openpitch = ["static/*.html"]
+openpitch = ["static/*.html", "data/*.csv"]

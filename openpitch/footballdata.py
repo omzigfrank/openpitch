@@ -106,9 +106,12 @@ def parse_csv(text: str, div: str, season: int | None, source: str) -> list[dict
         # rows longer than the header (some 1990s-2000s files) put the extras under None as a list: drop them
         r = {k.strip(): (v or "").strip() for k, v in r.items() if k and isinstance(v, (str, type(None)))}
         d = _date(r.get("Date", ""))
-        home, away = r.get("HomeTeam") or r.get("Home"), r.get("AwayTeam") or r.get("Away")
+        home = r.get("HomeTeam") or r.get("Home") or r.get("HT")          # Greece 2000-05 uses HT / AT
+        away = r.get("AwayTeam") or r.get("Away") or r.get("AT")
         if not d or not home or not away:
             continue
+        if r.get("Div") and div in DIVS and r["Div"] != div:
+            continue                                   # another league's file served under this name
         hg, ag = _num(r.get("FTHG", r.get("HG"))), _num(r.get("FTAG", r.get("AG")))
         s = season
         if s is None:
@@ -136,6 +139,10 @@ async def _get_text(url: str) -> tuple[int, str | None]:
     net._log("football_data", url, r.status_code, len(r.content), 0)
     if r.status_code != 200 or not r.content:
         return r.status_code, None
+    if str(r.url).rsplit("/", 1)[-1].lower() != url.rsplit("/", 1)[-1].lower():
+        # a missing season redirects to another league's file (9394/SP2.csv -> SP1.csv): treat it as missing
+        log.info("football-data %s redirected to %s: treated as missing", url, r.url)
+        return 404, None
     try:
         return 200, r.content.decode("utf-8-sig")
     except UnicodeDecodeError:                     # older files are Windows-1252 (Atlético, Málaga)
@@ -172,6 +179,11 @@ async def crawl(first_season: int = FIRST_SEASON, refresh_current: bool = True) 
             rows = [r for r in rows if r["season"] >= first_season]
         rows = [r for r in rows if r["home_goals"] is not None]          # unplayed or blank lines
         stamp = db.now_iso()
+        if not rows and len(text) > 2000:
+            log.warning("football-data %s: %d bytes but no rows parsed; will retry", url, len(text))
+            db.upsert("crawl_log", [{"job": "football_data", "key": key, "n": 0, "ok": 0, "fetched_at": stamp}],
+                      merge=False)
+            continue
         for r in rows:
             r["fetched_at"] = stamp
         db.upsert("fd_odds", rows)
@@ -441,6 +453,7 @@ async def run(first_season: int = FIRST_SEASON, log_fn=print) -> dict:
     audit.dedupe_results(log_fn=log_fn)          # one record per game before linking
     rep = link(log_fn=log_fn)
     audit.retire_unplayed_records(log_fn=log_fn)  # an empty ESPN record beside the football-data game
+    audit.apply_corrections(log_fn=log_fn)       # hand-checked scores, duplicates, known faults
     out = apply()
     db.upsert("model_params", [{"name": "football_data_link", "value": __import__("json").dumps({"leagues": rep, **out}),
                                 "note": "football-data.co.uk rows linked to ESPN results", "updated_at": db.now_iso()}],

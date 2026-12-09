@@ -1,0 +1,180 @@
+match_key,league,date,home,away,home_goals,away_goals,espn_score,note,evidence
+20814,uefa.champions,2001-08-01,Maccabi Haifa,FC Haka,4,0,4-0,disputed,"engsoccerdata has 0-3, possibly with home and away the other way round"
+18302,uefa.champions,2001-08-22,Tirol Innsbruck,Lokomotiv Moscow,0,1,0-1,disputed,"engsoccerdata has 1-0, possibly with home and away the other way round"
+15861,ita.1,2001-09-16,Hellas Verona,Perugia,1,1,2-1,corrected,football-data.co.uk and engsoccerdata agree on 1-1
+20467,ned.1,2001-10-10,FC Twente,Willem II,0,0,1-2,corrected,football-data.co.uk and engsoccerdata agree on 0-0
+54678,eng.1,2003-02-08,Fulham,Aston Villa,2,1,1-1,corrected,football-data.co.uk and engsoccerdata agree on 2-1
+65364,ned.1,2003-04-05,De Graafschap,Feyenoord Rotterdam,3,4,5-5,corrected,football-data.co.uk and engsoccerdata agree on 3-4
+54736,eng.1,2003-04-12,Birmingham City,Sunderland,2,0,1-0,corrected,football-data.co.uk and engsoccerdata agree on 2-0
+65727,esp.1,2003-05-18,Villarreal,Celta Vigo,5,0,6-0,corrected,football-data.co.uk and engsoccerdata agree on 5-0 (possibly an awarded result)
+116681,fra.1,2003-08-24,Paris Saint-Germain,AS Monaco,2,4,3-4,corrected,football-data.co.uk and engsoccerdata agree on 2-4
+105096,ned.1,2003-12-14,FC Volendam,AZ Alkmaar,0,6,0-7,corrected,football-data.co.uk and engsoccerdata agree on 0-6
+144522,sco.1,2004-03-13,Heart of Midlothian,Rangers,0,0,1-1,corrected,football-data.co.uk and engsoccerdata agree on 0-0
+155439,uefa.champions,2004-08-10,PAOK,Maccabi Tel-Aviv,0,3,1-2,awarded,"played 1-2, awarded 0-3 to Maccabi Tel Aviv (PAOK fielded an ineligible player)"
+161995,uefa.champions,2004-09-15,AS Roma,Dynamo Kyiv,0,3,0-1,awarded,"abandoned at 0-1, awarded 0-3 to Dynamo Kyiv"
+180737,uefa.champions,2005-04-12,Internazionale,AC Milan,0,3,0-1,awarded,"abandoned at 0-1, awarded 0-3 to AC Milan"
+180739,uefa.champions,2005-04-13,PSV Eindhoven,Lyon,1,1,5-3,corrected,1-1 after extra time; ESPN added the penalty shoot-out (4-2) to the score
+188319,fra.1,2005-08-27,Paris Saint-Germain,Nice,1,2,1-4,corrected,football-data.co.uk and engsoccerdata agree on 1-2
+200229,fra.1,2006-12-09,Bordeaux,Stade Rennais,1,2,0-1,corrected,football-data.co.uk and engsoccerdata agree on 1-2
+218146,gre.1,2006-12-09,Ionikos,Iraklis,0,3,0-3,disputed,"football-data.co.uk and engsoccerdata have 2-2, probably the score as played; ESPN's 0-3 looks like an awarded result"
+200280,fra.1,2007-01-27,Bordeaux,Lille,0,1,0-0,corrected,football-data.co.uk and engsoccerdata agree on 0-1
+217700,bel.1,2007-02-17,Roeselare,Royal Charleroi SC,1,2,1-3,corrected,football-data.co.uk and engsoccerdata agree on 1-2
+200337,fra.1,2007-03-04,Sochaux,Nantes,1,2,1-1,corrected,football-data.co.uk and engsoccerdata agree on 1-2
+224506,ita.1,2007-08-26,Siena,Sampdoria,1,2,0-0,corrected,football-data.co.uk and engsoccerdata agree on 1-2
+253657,ita.2,2008-09-16,Sassuolo,Pisa,4,1,4-1,disputed,football-data.co.uk has 3-1; no third source to settle it
+253731,ita.2,2009-02-02,Mantova,Livorno,2,5,2-5,disputed,football-data.co.uk has 1-3; no third source to settle it
+263537,bel.1,2009-02-18,KAA Gent,Anderlecht,1,2,0-1,corrected,football-data.co.uk and engsoccerdata agree on 1-2
+250047,por.1,2009-04-05,Vitoria Setubal,Braga,0,3,0-2,corrected,football-data.co.uk and engsoccerdata agree on 0-3 (possibly an awarded result)
+266551,bel.1,2009-04-26,Cercle Brugge KSV,Racing Genk,1,3,1-2,corrected,football-data.co.uk and engsoccerdata agree on 1-3
+279181,uefa.champions,2009-06-30,Hibernians,Mogren,0,2,0-1,corrected,engsoccerdata has 0-2; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279144,uefa.champions,2009-07-01,Tre Fiori,UE Sant Julia,1,1,0-1,corrected,engsoccerdata has 1-1; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279145,uefa.champions,2009-07-07,UE Sant Julia,Tre Fiori,1,1,1-0,corrected,engsoccerdata has 1-1; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279146,uefa.champions,2009-07-08,Mogren,Hibernians,4,0,2-0,corrected,engsoccerdata has 4-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279149,uefa.champions,2009-07-14,EB Streymur,Apoel Nicosia,0,2,0-1,corrected,engsoccerdata has 0-2; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279150,uefa.champions,2009-07-14,FK Ekranas,FK Baku,2,2,0-0,corrected,engsoccerdata has 2-2; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279147,uefa.champions,2009-07-14,FK Makedonija,BATE Borisov,0,2,0-1,corrected,engsoccerdata has 0-2; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279151,uefa.champions,2009-07-14,Rhyl,Partizan Belgrade,0,4,0-3,corrected,engsoccerdata has 0-4; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279157,uefa.champions,2009-07-15,Debrecen,Kalmar FF,2,0,0-0,corrected,engsoccerdata has 2-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279163,uefa.champions,2009-07-15,FH Hafnarfjordur,Aktobe,0,4,0-0,corrected,engsoccerdata has 0-4; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279160,uefa.champions,2009-07-15,RB Salzburg,Bohemians,1,1,1-0,corrected,engsoccerdata has 1-1; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279152,uefa.champions,2009-07-15,FK Ventspils,F91 Dudelange,3,0,0-0,corrected,engsoccerdata has 3-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279159,uefa.champions,2009-07-15,F.C. København,Mogren,6,0,3-0,corrected,engsoccerdata has 6-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279156,uefa.champions,2009-07-15,Maccabi Haifa,Glentoran,6,0,1-0,corrected,engsoccerdata has 6-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279162,uefa.champions,2009-07-15,Zrinjski Mostar,Slovan Bratislava,1,0,0-0,corrected,engsoccerdata has 1-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279158,uefa.champions,2009-07-15,SK Tirana,Stabaek,1,1,0-1,corrected,engsoccerdata has 1-1; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279161,uefa.champions,2009-07-15,Wisla Krakow,FC Levadia Tallinn,1,1,0-1,corrected,engsoccerdata has 1-1; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279155,uefa.champions,2009-07-15,Levski Sofia,UE Sant Julia,4,0,0-0,corrected,engsoccerdata has 4-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279167,uefa.champions,2009-07-21,Apoel Nicosia,EB Streymur,3,0,1-0,corrected,engsoccerdata has 3-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279164,uefa.champions,2009-07-21,FK Baku,FK Ekranas,4,2,0-0,corrected,engsoccerdata has 4-2; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279165,uefa.champions,2009-07-21,BATE Borisov,FK Makedonija,2,0,0-0,corrected,engsoccerdata has 2-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279170,uefa.champions,2009-07-21,Dinamo Zagreb,Pyunik,3,0,1-0,corrected,engsoccerdata has 3-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279169,uefa.champions,2009-07-21,Slovan Bratislava,Zrinjski Mostar,4,0,2-0,corrected,engsoccerdata has 4-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279168,uefa.champions,2009-07-21,Sheriff Tiraspol,FC Inter,1,0,0-0,corrected,engsoccerdata has 1-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279172,uefa.champions,2009-07-21,Stabaek,SK Tirana,4,0,3-0,corrected,engsoccerdata has 4-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279166,uefa.champions,2009-07-21,UE Sant Julia,Levski Sofia,0,5,0-3,corrected,engsoccerdata has 0-5; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279171,uefa.champions,2009-07-21,Partizan Belgrade,Rhyl,8,0,4-0,corrected,engsoccerdata has 8-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279176,uefa.champions,2009-07-22,Kalmar FF,Debrecen,3,1,2-1,corrected,engsoccerdata has 3-1; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279173,uefa.champions,2009-07-22,Aktobe,FH Hafnarfjordur,2,0,1-0,corrected,engsoccerdata has 2-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279178,uefa.champions,2009-07-22,Bohemians,RB Salzburg,0,1,0-0,corrected,engsoccerdata has 0-1; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279174,uefa.champions,2009-07-22,F91 Dudelange,FK Ventspils,1,3,1-1,corrected,engsoccerdata has 1-3; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279179,uefa.champions,2009-07-22,Mogren,F.C. København,0,6,0-4,corrected,engsoccerdata has 0-6; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279177,uefa.champions,2009-07-22,Glentoran,Maccabi Haifa,0,4,0-1,corrected,engsoccerdata has 0-4; ESPN's score is partial (a batch of 2009-14 qualifiers)
+279180,uefa.champions,2009-07-22,NK Maribor,Wit Georgia Tbilisi,3,1,2-1,corrected,engsoccerdata has 3-1; ESPN's score is partial (a batch of 2009-14 qualifiers)
+306808,uefa.champions,2010-08-25,Tottenham Hotspur,Young Boys,4,0,3-0,corrected,engsoccerdata has 4-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+303068,esp.2,2010-10-02,Gimnàstic de Tarragona,Xerez,0,3,0-3,disputed,football-data.co.uk has 0-2; no third source to settle it
+315268,bel.1,2011-03-23,Royal Charleroi SC,Cercle Brugge KSV,0,3,0-1,corrected,football-data.co.uk and engsoccerdata agree on 0-3 (possibly an awarded result)
+316437,tur.1,2011-05-07,Istanbul Basaksehir,Antalyaspor,1,1,0-1,corrected,football-data.co.uk and engsoccerdata agree on 1-1
+304122,tur.1,2011-05-15,Kayserispor,Gaziantepspor,1,2,0-0,corrected,football-data.co.uk and engsoccerdata agree on 1-2
+295718,aut.1,2011-05-22,Kapfenberg SV,SV Mattersburg,1,1,1-1,disputed,openfootball has 2-1
+323179,aut.1,2011-08-20,FC Wacker Tirol,FC Admira Wacker Modling,1,0,1-0,disputed,openfootball has 2-2
+420604,esp.1,2011-08-27,Granada,Real Betis,0,1,0-0,corrected,football-data.co.uk and engsoccerdata agree on 0-1
+333227,tur.1,2011-09-10,Ankaragucu,Mersin Idmanyurdu,1,2,0-0,corrected,football-data.co.uk and engsoccerdata agree on 1-2
+333225,tur.1,2011-09-10,Eskisehirspor,Besiktas,2,1,1-1,corrected,football-data.co.uk and engsoccerdata agree on 2-1
+333228,tur.1,2011-09-10,Manisaspor,Trabzonspor,1,1,0-1,corrected,football-data.co.uk and engsoccerdata agree on 1-1
+333226,tur.1,2011-09-10,Samsunspor,Genclerbirligi,3,0,3-0,disputed,"football-data.co.uk and engsoccerdata have 3-2, probably the score as played; ESPN's 3-0 looks like an awarded result"
+333231,tur.1,2011-09-11,Antalyaspor,Gaziantepspor,1,0,0-0,corrected,football-data.co.uk and engsoccerdata agree on 1-0
+333232,tur.1,2011-09-11,Istanbul Basaksehir,Galatasaray,2,0,1-0,corrected,football-data.co.uk and engsoccerdata agree on 2-0
+333234,tur.1,2011-09-16,Gaziantepspor,Fenerbahce,1,3,1-1,corrected,football-data.co.uk and engsoccerdata agree on 1-3
+333235,tur.1,2011-09-16,Kayserispor,Antalyaspor,0,1,0-0,corrected,football-data.co.uk and engsoccerdata agree on 0-1
+420603,esp.1,2011-09-17,Granada,Villarreal,1,0,0-0,corrected,football-data.co.uk and engsoccerdata agree on 1-0
+333236,tur.1,2011-09-17,Genclerbirligi,Karabukspor,2,1,2-0,corrected,football-data.co.uk and engsoccerdata agree on 2-1
+333238,tur.1,2011-09-17,Trabzonspor,Istanbul Basaksehir,0,1,0-0,corrected,football-data.co.uk and engsoccerdata agree on 0-1
+332503,gre.1,2011-09-17,Kerkyra,Panetolikos,2,3,1-2,corrected,football-data.co.uk and engsoccerdata agree on 2-3
+333241,tur.1,2011-09-18,Galatasaray,Samsunspor,3,1,1-0,corrected,football-data.co.uk and engsoccerdata agree on 3-1
+333239,tur.1,2011-09-18,Mersin Idmanyurdu,Bursaspor,1,3,1-1,corrected,football-data.co.uk and engsoccerdata agree on 1-3
+333240,tur.1,2011-09-18,Sivasspor,Eskisehirspor,0,4,0-2,corrected,football-data.co.uk and engsoccerdata agree on 0-4
+333242,tur.1,2011-09-19,Besiktas,Ankaragucu,3,1,1-0,corrected,football-data.co.uk and engsoccerdata agree on 3-1
+333245,tur.1,2011-09-20,Istanbul Basaksehir,Orduspor,1,1,0-1,corrected,football-data.co.uk and engsoccerdata agree on 1-1
+333243,tur.1,2011-09-20,Fenerbahce,Manisaspor,1,1,1-0,corrected,football-data.co.uk and engsoccerdata agree on 1-1
+420607,esp.1,2011-09-25,Granada,Osasuna,1,1,0-0,corrected,football-data.co.uk and engsoccerdata agree on 1-1
+420601,esp.1,2011-10-25,Granada,Barcelona,0,1,0-0,corrected,football-data.co.uk and engsoccerdata agree on 0-1
+420598,esp.1,2011-11-27,Athletic Club,Granada,0,1,0-0,corrected,football-data.co.uk and engsoccerdata agree on 0-1
+420606,esp.1,2011-12-04,Granada,Real Zaragoza,1,0,0-0,corrected,football-data.co.uk and engsoccerdata agree on 1-0
+420597,esp.1,2011-12-11,Getafe,Granada,1,0,0-0,corrected,football-data.co.uk and engsoccerdata agree on 1-0
+420596,esp.1,2011-12-18,Granada,Levante,2,1,0-0,corrected,football-data.co.uk and engsoccerdata agree on 2-1
+420595,esp.1,2012-01-07,Real Madrid,Granada,5,1,0-0,corrected,football-data.co.uk and engsoccerdata agree on 5-1
+420605,esp.1,2012-01-21,Espanyol,Granada,3,0,0-0,corrected,football-data.co.uk and engsoccerdata agree on 3-0 (possibly an awarded result)
+338663,tur.1,2012-02-09,Istanbul Basaksehir,Karabukspor,2,2,1-2,corrected,football-data.co.uk and engsoccerdata agree on 2-2
+339882,gre.1,2012-03-04,Levadiakos,Kerkyra,4,3,2-1,corrected,football-data.co.uk and engsoccerdata agree on 4-3
+348147,uefa.champions,2012-07-17,FC Flora Tallin,FC Basel,0,2,0-1,corrected,engsoccerdata has 0-2; ESPN's score is partial (a batch of 2009-14 qualifiers)
+348148,uefa.champions,2012-07-17,HJK Helsinki,KR Reykjavik,7,0,4-0,corrected,engsoccerdata has 7-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+349178,uefa.champions,2012-07-17,Valletta,Partizan Belgrade,1,4,0-2,corrected,engsoccerdata has 1-4; ESPN's score is partial (a batch of 2009-14 qualifiers)
+349589,uefa.champions,2012-07-24,Debrecen,Skenderbeu,3,0,1-0,corrected,engsoccerdata has 3-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+348153,uefa.champions,2012-07-24,FK Ekranas,Shamrock Rovers,2,1,2-0,corrected,engsoccerdata has 2-1; ESPN's score is partial (a batch of 2009-14 qualifiers)
+348133,uefa.champions,2012-07-24,Shakhter Karagandy,Liberec,1,1,1-0,corrected,engsoccerdata has 1-1; ESPN's score is partial (a batch of 2009-14 qualifiers)
+338108,nor.1,2012-07-29,Viking FK,Sandnes Ulf,5,0,5-0,disputed,football-data.co.uk has 3-0; no third source to settle it
+350277,uefa.champions,2012-08-07,Feyenoord Rotterdam,Dynamo Kyiv,0,1,0-0,corrected,engsoccerdata has 0-1; ESPN's score is partial (a batch of 2009-14 qualifiers)
+354935,bel.1,2012-08-18,Royal Charleroi SC,Standard Liege,2,6,1-3,corrected,football-data.co.uk and engsoccerdata agree on 2-6
+355525,tur.1,2012-08-24,Kasimpasa,Karabukspor,2,1,1-1,corrected,football-data.co.uk and engsoccerdata agree on 2-1
+354313,uefa.champions,2012-08-28,Anderlecht,AEL,2,0,0-0,corrected,engsoccerdata has 2-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+354312,uefa.champions,2012-08-28,Hapoel Kiryat Shmona,BATE Borisov,1,1,1-0,corrected,engsoccerdata has 1-1; ESPN's score is partial (a batch of 2009-14 qualifiers)
+357807,gre.1,2012-12-01,Olympiacos,Platanias,2,1,2-0,corrected,football-data.co.uk and engsoccerdata agree on 2-1
+364800,swe.1,2013-03-31,Syrianska FC,Kalmar FF,0,1,0-1,disputed,football-data.co.uk has 0-3; no third source to settle it
+375650,uefa.champions,2013-07-09,EB Streymur,Lusitanos,5,1,1-0,corrected,engsoccerdata has 5-1; ESPN's score is partial (a batch of 2009-14 qualifiers)
+375651,uefa.champions,2013-07-09,Tre Penne,Shirak,1,0,5-1,corrected,engsoccerdata has 1-0; ESPN's score is partial (a batch of 2009-14 qualifiers)
+369572,fra.1,2013-08-10,Nantes,Bastia,2,0,0-0,corrected,football-data.co.uk; ESPN stores 0-0 for games it lacks the score of
+376330,sco.1,2013-11-23,Celtic,Aberdeen,3,1,2-1,corrected,football-data.co.uk and engsoccerdata agree on 3-1
+376402,sco.1,2013-12-21,Kilmarnock,Partick Thistle,2,1,1-0,corrected,football-data.co.uk and engsoccerdata agree on 2-1
+383553,bel.1,2013-12-26,Racing Genk,Royal Charleroi SC,0,3,0-2,corrected,football-data.co.uk and engsoccerdata agree on 0-3 (possibly an awarded result)
+383401,sco.1,2014-01-12,Inverness Caledonian Thistle,Dundee United,1,1,1-0,corrected,football-data.co.uk and engsoccerdata agree on 1-1
+367948,eng.2,2014-03-22,Middlesbrough,Queens Park Rangers,1,3,1-2,corrected,football-data.co.uk and openfootball + engsoccerdata agree on 1-3
+367964,eng.2,2014-03-29,Bolton Wanderers,Wigan Athletic,1,1,1-0,corrected,football-data.co.uk and openfootball + engsoccerdata agree on 1-1
+367965,eng.2,2014-03-29,Brighton & Hove Albion,Middlesbrough,0,2,0-1,corrected,football-data.co.uk and openfootball + engsoccerdata agree on 0-2
+367967,eng.2,2014-03-29,Derby County,Charlton Athletic,3,0,2-0,corrected,football-data.co.uk and openfootball + engsoccerdata agree on 3-0 (possibly an awarded result)
+367970,eng.2,2014-03-29,Millwall,Blackburn Rovers,2,2,1-1,corrected,football-data.co.uk and openfootball + engsoccerdata agree on 2-2
+376700,sco.1,2014-03-29,Motherwell,Kilmarnock,1,2,1-1,corrected,football-data.co.uk and engsoccerdata agree on 1-2
+376701,sco.1,2014-03-29,St Johnstone,Partick Thistle,1,1,1-0,corrected,football-data.co.uk and engsoccerdata agree on 1-1
+368006,eng.2,2014-04-12,Millwall,Watford,2,2,1-2,corrected,football-data.co.uk and openfootball + engsoccerdata agree on 2-2
+391649,den.1,2014-04-17,Esbjerg,Randers FC,2,2,2-2,disputed,football-data.co.uk has 0-3; no third source to settle it
+392014,den.1,2014-04-27,Viborg FF,AGF,3,0,3-0,disputed,football-data.co.uk has 0-3; no third source to settle it
+402231,uefa.champions,2014-08-06,Celtic,Legia Warsaw,3,0,0-2,awarded,"played 0-2, awarded 3-0 to Celtic (Legia fielded an ineligible player)"
+405338,bel.1,2014-09-13,Lierse SK,Anderlecht,2,2,3-2,corrected,football-data.co.uk and engsoccerdata agree on 2-2
+389277,swe.1,2014-10-05,Halmstad,Atvidabergs FF,1,2,1-2,disputed,football-data.co.uk has 1-3; no third source to settle it
+395023,eng.2,2014-10-25,Bolton Wanderers,Brentford,3,1,2-1,corrected,football-data.co.uk and openfootball + engsoccerdata agree on 3-1
+409244,den.1,2014-11-09,Sønderjyske Fodbold,Odense BK,1,0,1-0,disputed,football-data.co.uk has 2-1; no third source to settle it
+395138,eng.2,2014-12-26,Norwich City,Millwall,6,1,5-1,corrected,football-data.co.uk and openfootball + engsoccerdata agree on 6-1
+395239,eng.2,2015-02-21,Brentford,AFC Bournemouth,3,1,2-1,corrected,football-data.co.uk and openfootball + engsoccerdata agree on 3-1
+396397,fra.2,2015-04-03,Tours,Chateauroux,1,0,0-0,corrected,football-data.co.uk and openfootball agree on 1-0
+420192,tur.1,2015-05-12,Kasimpasa,Balikesirspor,2,3,2-0,corrected,football-data.co.uk and engsoccerdata agree on 2-3
+402256,esp.1,2015-05-23,Málaga,Sevilla,2,3,2-2,corrected,football-data.co.uk and openfootball + engsoccerdata agree on 2-3
+430418,sui.1,2015-07-25,Grasshoppers,FC Basel,1,3,1-3,disputed,football-data.co.uk has 2-3; no third source to settle it
+431074,nor.1,2015-08-02,Mjondalen IF,Odds BK,0,2,0-2,disputed,football-data.co.uk has 3-6; no third source to settle it
+432379,sui.1,2015-08-08,Grasshoppers,FC Lugano,5,1,5-1,disputed,football-data.co.uk has 6-1; no third source to settle it
+433283,sui.1,2015-08-23,St. Gallen,Grasshoppers,0,1,0-1,disputed,football-data.co.uk has 0-2; no third source to settle it
+435302,den.1,2015-09-11,Hobro IK,AGF,2,1,2-1,disputed,football-data.co.uk has 0-3; no third source to settle it
+435346,bel.1,2015-09-19,KSC Lokeren,Mouscron,1,2,0-1,corrected,football-data.co.uk and engsoccerdata agree on 1-2
+435878,sui.1,2015-09-26,FC Basel,FC Lugano,3,0,3-0,disputed,football-data.co.uk has 3-1; no third source to settle it
+436491,bel.1,2015-10-23,Racing Genk,Mouscron,0,4,0-2,corrected,football-data.co.uk and engsoccerdata agree on 0-4
+436810,tur.1,2015-10-23,Eskisehirspor,Kayserispor,1,3,1-2,corrected,football-data.co.uk and engsoccerdata agree on 1-3
+436477,den.1,2015-10-23,Hobro IK,AGF,3,0,3-0,disputed,football-data.co.uk has 3-1; no third source to settle it
+436826,bel.1,2015-10-29,KV Kortrijk,Anderlecht,1,1,0-1,corrected,football-data.co.uk and engsoccerdata agree on 1-1
+437931,aut.1,2015-11-22,RB Salzburg,SK Sturm Graz,3,1,2-1,corrected,football-data.co.uk and openfootball agree on 3-1
+444737,gre.1,2016-02-28,Panthrakikos,Giannina,2,4,1-1,corrected,football-data.co.uk and engsoccerdata agree on 2-4
+447244,swe.1,2016-04-27,IFK Göteborg,Malmö FF,0,0,0-0,disputed,football-data.co.uk has 0-3; no third source to settle it
+448022,den.1,2016-05-21,FC Nordsjælland,AGF,2,0,2-0,disputed,football-data.co.uk has 3-3; no third source to settle it
+461288,ita.1,2016-08-28,Sassuolo,Pescara,0,3,2-1,awarded,"played 2-1, awarded 0-3 to Pescara (Sassuolo fielded an ineligible player)"
+479370,den.1,2017-06-04,Viborg FF,FC Helsingor,2,2,2-2,disputed,football-data.co.uk has 1-1; no third source to settle it
+515144,eng.2,2019-04-27,Bolton Wanderers,Brentford,0,1,0-0,corrected,football-data.co.uk and openfootball + engsoccerdata agree on 0-1
+540488,sui.1,2019-06-02,FC Aarau,Neuchatel Xamax,0,4,0-4,disputed,football-data.co.uk has 0-5; no third source to settle it
+602877,den.1,2021-05-28,AGF,AaB,2,2,2-2,disputed,football-data.co.uk has 1-1; no third source to settle it
+603404,bel.1,2022-01-15,OH Leuven,KV Mechelen,5,0,0-0,corrected,football-data.co.uk and engsoccerdata agree on 5-0 (possibly an awarded result)
+641496,bel.1,2022-11-12,Royal Charleroi SC,KV Mechelen,0,5,1-0,corrected,football-data.co.uk and engsoccerdata agree on 0-5 (possibly an awarded result)
+640464,sui.1,2023-03-12,Servette,FC Luzern,0,3,0-3,disputed,football-data.co.uk has 0-1; no third source to settle it
+641260,rus.1,2023-03-19,Nizhny Novgorod,FK Torpedo Moscow,0,3,0-3,disputed,football-data.co.uk has 1-1; no third source to settle it
+669265,rou.1,2023-05-26,U Craiova 1948,Voluntari,3,3,3-3,disputed,football-data.co.uk has 4-3; no third source to settle it
+682642,gre.1,2024-02-11,Kifisia,Volos NFC,3,0,3-0,disputed,"football-data.co.uk and engsoccerdata have 0-0, probably the score as played; ESPN's 3-0 looks like an awarded result"
+702644,rou.1,2024-05-26,Universitatea Craiova,Universitatea Cluj,1,1,1-1,disputed,football-data.co.uk has 2-1; no third source to settle it
+401871356,eng.2,2026-05-12,Southampton,Middlesbrough,2,1,2-1,disputed,openfootball has 1-0
+401843358,nor.1,2026-05-29,Aalesund,Hamarkameratene,2,2,0-0,corrected,football-data.co.uk; ESPN stores 0-0 for games it lacks the score of
+401843363,nor.1,2026-05-29,Vålerenga,Kristiansund BK,3,1,0-0,corrected,football-data.co.uk; ESPN stores 0-0 for games it lacks the score of
+401842737,swe.1,2026-05-29,Örgryte IS,IF Elfsborg,2,2,0-0,corrected,football-data.co.uk; ESPN stores 0-0 for games it lacks the score of
+21623,ned.1,2001-11-17,Vitesse,Feyenoord Rotterdam,3,2,3-2,duplicate,"home and away reversed; the game is -615209067495183656 (Feyenoord 3-2 Vitesse, football-data)"
+23305,ned.1,2002-02-17,Feyenoord Rotterdam,Vitesse,1,2,1-2,duplicate,"home and away reversed; the game is -579286098669696959 (Vitesse 2-1 Feyenoord, football-data)"
+-232759589480585192,tur.1,2023-02-25,Umraniyespor,Gaziantep FK,3,0,3-0,duplicate,same awarded game as 646108 (Gaziantep withdrew after the earthquake)
+190796,eng.2,2006-01-16,Watford,Stoke City,,,,duplicate,"postponed stub of 185340, which was played on 2006-01-14"
+152733,eng.league_cup,2004-10-02,Leicester City,Preston North End,2,3,2-3,duplicate,the two sides played a league game (166306) that day; this cup record is misdated
+646108,tur.1,2023-03-12,Umraniyespor,Gaziantep FK,3,0,3-0,awarded,"not played: Gaziantep withdrew after the February 2023 earthquake, 3-0 awarded"
+383489,tur.1,2013-12-15,Kasimpasa,Besiktas,2,1,2-1,disputed,a second Kasimpasa v Besiktas in the same season (387672); football-data has only that one
+339948,rus.1,2012-03-09,CSKA Moscow,Dinamo Moscow,1,1,1-1,disputed,same fixture two days before 315102 (3-2)
+248690,fra.2,2008-10-17,Stade de Reims,Brest,0,1,0-1,disputed,football-data has this fixture on 2009-04-21 ending 3-2
+271155,fra.2,2010-04-16,AC Ajaccio,Le Havre AC,0,0,0-0,disputed,football-data has this fixture on 2010-05-11 ending 3-0

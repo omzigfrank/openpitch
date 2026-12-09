@@ -348,7 +348,7 @@ known. Names are mapped per country, so a club keeps its id when it changes divi
 map to several ids, because ESPN re-numbered some clubs (Kasimpasa is 7912 until 2015 and 6870
 after). A spelling match alone is not enough: it must link at least one game, so 1990s VfB Leipzig
 is not taken for RB Leipzig. Clubs ESPN never had (228, such as La Louviere or Terrassa) get their
-own negative team id. Of 204,191 rows, 148,729 link to an ESPN game, 55,447 are games ESPN never
+own negative team id. Of 203,731 rows, 148,729 link to an ESPN game, 54,987 are games ESPN never
 stored (everything before August 2001, plus holes such as Romania 2012-16, the Swiss league after
 September 2025, 2. Bundesliga 2023-24, Scotland 2023-24), added to `results` with a negative
 `match_key` and `result_source = 'football_data'`, and 15 are left out. If ESPN publishes a game
@@ -362,17 +362,36 @@ is kept, and the others (1,809) move to `results_rejected`. ESPN also keeps some
 scheduled, postponed or abandoned with no score where football-data has them played; those 156
 records move there too. The history crawl never re-adds a rejected key.
 
-**Verified on 8 Dec 2026.** Where both sources have the game, the score agrees for 148,611 of
-148,729 (99.92%). The 117 that differ are mostly awarded results: one source keeps the score on the
-pitch, the other the awarded one (Sassuolo v Pescara 2016 was played 2-1 and awarded 0-3); ESPN's
-score is kept and `fd_odds` holds the other. Corners agree exactly for 96.7% of shared box scores.
-Shots agree exactly for only 68% (87% in the EPL), because providers count blocked shots
-differently, so treat shot counts as one provider's count. Every de-vigged 1X2 sums to 1; ESPN's
-closing prices differ from Pinnacle's by 0.8 points on average, and the three that differed by more
-than 10 points were replaced by Pinnacle's. Pinnacle's closing home-win price averages 43.92% and
-home teams won 43.99%, so the prices are calibrated and no result leaked into them. No game is
-listed twice. A third source to settle the 117 disagreements was not used. The site states no licence for its CSVs:
-ask its owner before redistributing them.
+**Cross-checked against a third source on 8 Dec 2026.** An independent review compared ESPN and
+football-data with two open datasets, engsoccerdata and openfootball, and found faults that are now
+fixed:
+
+* football-data redirects a missing season file to another league's: the 1993-96 Segunda División
+  files were copies of La Liga, and Portugal 1993-94 was La Liga too (1,602 fake games, removed).
+  The fetcher now treats a redirect as a missing file and checks each row's division.
+* Greece 2000-01 to 2004-05 uses different column names and had parsed to nothing (1,142 games,
+  added).
+* ESPN shows 0-0, a partial score, or a penalty shoot-out added to the score for some games. Where
+  football-data and a third source agree on another score, that score is used (131 games), and the
+  rest of ESPN's batch of 2009-14 Champions League qualifiers is fixed from engsoccerdata.
+* Awarded results are marked `status = 'STATUS_AWARDED'` (6 games) and left out of model training.
+* 37 games where the sources disagree and nothing settles it keep ESPN's score with a `note`
+  starting `disputed:`. Five more duplicate records were removed, and Real Valladolid's 2010-12
+  Segunda seasons were filed under its reserve side.
+* ESPN writes 0 for a stat it lacks. Possession with a 0 on either side (2,149 games) is now blank,
+  and where one side shows 0 shots, shots on target, corners or fouls but football-data has a real
+  figure, football-data's figures are used (about 3,100 games).
+
+Every fix is listed with its evidence in `openpitch/data/score_corrections.csv`, applied by
+`audit.apply_corrections` after each history load, so it survives a re-download.
+
+After the fixes, where both sources have the game the score agrees for 148,696 of 148,728 (99.98%).
+Of the 32 that differ, 28 are flagged disputes and most of the rest are extra-time games where one
+source gives the 90-minute score. Corners agree exactly for 96.7% of shared box scores. Shots agree
+exactly for only 68% (87% in the EPL), because providers count blocked shots differently, so treat
+shot counts as one provider's count. Pinnacle's closing home-win price averages 43.92% and home teams
+won 43.99%, so the prices are calibrated and no result leaked into them. The site states no licence
+for its CSVs: ask its owner before redistributing them.
 
 Cross-source identity: ESPN ids are canonical (`match_key`, `team_id`, `player_id`). UEFA, FPL and
 Premier League fixtures are linked by kickoff time plus team-name similarity. That builds a

@@ -169,3 +169,17 @@ def test_best_pick_is_the_call_that_stands_out_not_the_likeliest():
     assert (got["market"], got["selection"]) == ("game_result", "home") and abs(got["lift"] - 0.29) < 1e-9
     assert picks.best_pick([markets.row("game_result", "home", 0.4)], "tst.1") is None   # nothing more likely than not
 
+
+
+def test_score_corrections_file_is_well_formed():
+    import csv
+    from openpitch import audit
+    rows = list(csv.DictReader(audit.CORRECTIONS.open(encoding="utf-8")))
+    assert len(rows) > 100
+    assert len({r["match_key"] for r in rows}) == len(rows)
+    for r in rows:
+        assert r["note"] in {"corrected", "awarded", "disputed", "duplicate"}
+        assert r["evidence"]
+        int(r["match_key"])
+        if r["note"] in {"corrected", "awarded"}:
+            assert int(r["home_goals"]) >= 0 and int(r["away_goals"]) >= 0
